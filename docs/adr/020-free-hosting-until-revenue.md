@@ -24,14 +24,14 @@ Run staging and the first pilot gyms on free plans (`infra/render/README.md`):
 - **Text messages can be off** (`SMS_PROVIDER=off`, allowed in production): SMS codes and SMS staff invites are
   refused with a message pointing to email or Google; test numbers still work. The member directory links
   member records by verified email as well as verified phone (migration 0074).
-- **Singapore**, Render's nearest region, with Supabase Singapore next to it. This departs from ADR 019's
-  "personal data stays in India" for as long as this setup is used.
+- **The database in Mumbai** (Supabase), so stored personal data stays in India (ADR 019). Render has no
+  India region: the API runs in Singapore, about 30 ms away, and its Redis holds short-lived data there.
 
 ## Consequences
 
 - Costs nothing, but: about 0.1 CPU and 512 MB, a restart now and then (about 25 seconds), 5 GB of traffic a
   month, 500 MB of data, no Supabase backups. Fit for staging and a few pilot gyms, not for 30.
-- Personal data is stored in Singapore. Check with a lawyer before real members' data goes there; move to
-  ADR 019's Mumbai setup when revenue allows.
+- Personal data passes through Singapore (the API and its Redis), though it is stored in Mumbai. Check with
+  a lawyer before real members' data goes there; move to ADR 019's Mumbai setup when revenue allows.
 - AWS (ADR 019) stays the target; nothing there changed. `Dockerfile` and `Dockerfile.render` share their
   build steps and must change together.

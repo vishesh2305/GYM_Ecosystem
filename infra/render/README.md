@@ -7,7 +7,7 @@ email, error and monitoring plans. The paid AWS setup in `infra/terraform` stays
 | --------------- | ---------------------------------- | -------------------------------------------------- |
 | API and worker  | Render Free web service, Singapore | 512 MB, about 0.1 CPU, 750 hours a month, 5 GB out |
 | Redis           | Inside the same container (Valkey) | 64 MB, emptied on every restart (see below)        |
-| Database        | Supabase Free, Singapore           | 500 MB, 2 projects, pauses after 7 idle days       |
+| Database        | Supabase Free, Mumbai              | 500 MB, 2 projects, pauses after 7 idle days       |
 | Email           | Brevo SMTP on port 2525            | 300 emails a day                                   |
 | Errors          | Sentry Developer                   | 5,000 errors a month                               |
 | Keep-awake ping | UptimeRobot or cron-job.org        | Every 5 minutes                                    |
@@ -27,7 +27,7 @@ Scheduled jobs are set up again at start. Rate-limit counters start from zero.
 Do the steps in order. Keep every value in a password manager; never put them in the repository.
 
 1. **Supabase.** At supabase.com, sign up with GitHub, then **New project**: name `gym-staging`, region
-   **Singapore**, **Generate a password** and save it. Then **Settings > API**: switch off the **Data API**.
+   **Mumbai** (`ap-south-1`; keeps stored data in India), **Generate a password** and save it. Then **Settings > API**: switch off the **Data API**.
    Then **Connect > Session pooler**: copy the URI. Its user is `postgres.<project ref>` (not `postgres`). Add
    `?sslmode=require&uselibpqcompat=true` to the end: this is `DATABASE_URL`.
 2. **Keys** (on your computer, from the repository):
@@ -54,8 +54,8 @@ Do the steps in order. Keep every value in a password manager; never put them in
    first deploy takes several minutes; then `https://<service>.onrender.com/v1/ready` answers
    `{"status":"ok",…}`.
 8. **Razorpay webhook.** In Razorpay (Test Mode), **Webhooks > Add new webhook**: URL
-   `https://<service>.onrender.com/v1/webhooks/razorpay`, the secret from step 4, and the payment, order,
-   refund and subscription events.
+   `https://<service>.onrender.com/v1/webhooks/razorpay`, the secret from step 4, and the events
+   `payment.captured` and `payment.failed` (the API ignores all others; autopay arrives as `payment.captured`).
 9. **Keep it awake.** At uptimerobot.com (free): **New monitor > HTTP(s)**, URL
    `https://<service>.onrender.com/v1/ready`, every 5 minutes, alerts to your email. It also tells you when the
    API is down, and keeps Supabase from pausing.
