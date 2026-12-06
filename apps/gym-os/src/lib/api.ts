@@ -23,6 +23,18 @@ export const session = createSession({
 /** The typed API client: every call goes through the Worker at /api with the session's cookies. */
 export const api = createClient({ baseUrl: "/api", fetch: session.fetch });
 
+/**
+ * The client for a write that moves money or lets someone in: the API runs it once per key, so a double
+ * click or a retry after a lost answer cannot charge twice (ADR 004). Keep one key per action the person
+ * means to do (useActionKey).
+ */
+export const apiWithKey = (idempotencyKey: string) =>
+  createClient({
+    baseUrl: "/api",
+    fetch: session.fetch,
+    headers: () => ({ "idempotency-key": idempotencyKey }),
+  });
+
 export async function getSession(): Promise<SessionView> {
   const res = await fetch("/api/session", { cache: "no-store" });
   return (await res.json()) as SessionView;

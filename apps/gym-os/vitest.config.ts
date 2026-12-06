@@ -8,7 +8,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       // The parts with rules: the Worker (tokens, cookies, cross-site checks) and the browser's API client.
-      include: ["worker/proxy.ts", "src/lib/session.ts", "src/lib/format.ts"],
+      include: ["worker/proxy.ts", "src/lib/session.ts", "src/lib/format.ts", "src/lib/desk.ts"],
       thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
     },
   },

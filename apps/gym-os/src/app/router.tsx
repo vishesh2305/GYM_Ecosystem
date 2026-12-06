@@ -1,10 +1,14 @@
 import { createBrowserRouter } from "react-router";
 import { RequireAuth } from "./auth";
 import { DashboardPage } from "@/pages/dashboard";
+import { DeskPage } from "@/pages/desk";
 import { GymLayout } from "@/pages/gym-layout";
 import { GymsPage } from "@/pages/gyms";
 import { InvitePage } from "@/pages/invite";
+import { MemberPage } from "@/pages/member";
+import { MembersPage } from "@/pages/members";
 import { NotFoundPage } from "@/pages/not-found";
+import { PlansPage } from "@/pages/plans";
 import { SecurityPage } from "@/pages/security";
 import { SignInPage } from "@/pages/sign-in";
 
@@ -42,7 +46,13 @@ export const router = createBrowserRouter([
         <GymLayout />
       </RequireAuth>
     ),
-    children: [{ index: true, element: <DashboardPage /> }],
+    children: [
+      { index: true, element: <DashboardPage /> },
+      { path: "desk", element: <DeskPage /> },
+      { path: "members", element: <MembersPage /> },
+      { path: "members/:memberId", element: <MemberPage /> },
+      { path: "plans", element: <PlansPage /> },
+    ],
   },
   { path: "*", element: <NotFoundPage /> },
 ]);

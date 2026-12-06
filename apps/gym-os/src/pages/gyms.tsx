@@ -5,11 +5,11 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "@/app/auth";
 import { CenteredPage, FullPageLoading } from "@/app/full-page";
 import { ErrorAlert } from "@/components/error-alert";
+import { Field } from "@/components/field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { api, messageOf, routes } from "@/lib/api";
 import { roleLabel } from "@/lib/roles";
 import { useBusy } from "@/lib/use-busy";
@@ -105,16 +105,16 @@ function CreateGym({ onCancel }: { onCancel: (() => void) | undefined }) {
       </CardHeader>
       <CardContent>
         <form onSubmit={create} className="grid gap-4">
-          <Field id="gym-name" label="Gym name" value={name} onChange={setName} required />
-          <Field
+          <TextField id="gym-name" label="Gym name" value={name} onChange={setName} required />
+          <TextField
             id="branch-name"
             label="First branch"
             value={branchName}
             onChange={setBranchName}
             required
           />
-          <Field id="city" label="City" value={city} onChange={setCity} required />
-          <Field
+          <TextField id="city" label="City" value={city} onChange={setCity} required />
+          <TextField
             id="gstin"
             label="GSTIN (optional)"
             value={gstin}
@@ -135,7 +135,7 @@ function CreateGym({ onCancel }: { onCancel: (() => void) | undefined }) {
   );
 }
 
-function Field({
+function TextField({
   id,
   label,
   value,
@@ -149,9 +149,8 @@ function Field({
   required?: boolean;
 }) {
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
+    <Field id={id} label={label}>
       <Input id={id} required={required} value={value} onChange={(e) => onChange(e.target.value)} />
-    </div>
+    </Field>
   );
 }

@@ -1,5 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { CircleUser, LayoutDashboard, type LucideIcon } from "lucide-react";
+import {
+  CircleUser,
+  ClipboardList,
+  LayoutDashboard,
+  UserCheck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useReducer } from "react";
 import { Link, NavLink, Outlet, useOutletContext, useParams } from "react-router";
 import { useAuth } from "@/app/auth";
@@ -40,9 +47,14 @@ export type Gym = {
 /** Pages inside a gym read the gym, its branches and the picked branch from here. */
 export const useGym = () => useOutletContext<Gym>();
 
+const DESK: StaffRole[] = ["owner", "manager", "front_desk"];
+
 /** The menu. Each later slice adds its pages here, with the roles that may open them. */
 const NAV: { to: string; label: string; icon: LucideIcon; roles?: StaffRole[] }[] = [
   { to: "", label: "Dashboard", icon: LayoutDashboard },
+  { to: "desk", label: "Front desk", icon: UserCheck, roles: DESK },
+  { to: "members", label: "Members", icon: Users, roles: DESK },
+  { to: "plans", label: "Plans", icon: ClipboardList, roles: DESK },
 ];
 
 export function GymLayout() {
@@ -107,7 +119,7 @@ export function GymLayout() {
             <NavLink
               key={label}
               to={to}
-              end
+              end={to === ""}
               className={({ isActive }) =>
                 cn(
                   "flex items-center gap-2 border-b-2 px-3 py-2 text-sm whitespace-nowrap",

@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, messageOf, routes } from "@/lib/api";
 import { formatCount, formatPaise } from "@/lib/format";
-import { seesReports } from "@/lib/roles";
+import { isManager } from "@/lib/roles";
 import { useGym } from "./gym-layout";
 
 /** How often the "inside now" count refreshes while the page is open. */
@@ -16,7 +16,7 @@ export function DashboardPage() {
     <div className="grid gap-6">
       <h1 className="text-2xl font-semibold">Dashboard</h1>
       <InsideNow />
-      {seesReports(org.myRole) && <Summary />}
+      {isManager(org.myRole) && <Summary />}
     </div>
   );
 }

@@ -18,3 +18,9 @@ export function useBusy() {
   }, []);
   return { busy, error, setError, run };
 }
+
+/** One idempotency key per action: the same while the person retries, a new one once it succeeded. */
+export function useActionKey() {
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  return [key, () => setKey(crypto.randomUUID())] as const;
+}

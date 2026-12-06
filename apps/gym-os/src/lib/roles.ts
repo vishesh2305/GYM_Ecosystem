@@ -8,5 +8,5 @@ export const roleLabel: Record<StaffRole, string> = {
   trainer: "Trainer",
 };
 
-/** Owners and managers see the business numbers (the API limits reports to them too). */
-export const seesReports = (role: StaffRole) => role === "owner" || role === "manager";
+/** Owners and managers: business numbers, plans, cancelling (the API limits these to them too). */
+export const isManager = (role: StaffRole) => role === "owner" || role === "manager";
