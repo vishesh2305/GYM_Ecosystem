@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local development (pnpm dev): the API from `pnpm --filter @gym/api dev`.
+API_URL=http://localhost:3000

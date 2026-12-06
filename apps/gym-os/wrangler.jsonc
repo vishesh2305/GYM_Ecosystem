@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gym-os",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Static files are served for every path (the app routes in the browser); only /api/* reaches the Worker.
+  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // The API the Worker talks to. Local development overrides it in .dev.vars (see .dev.vars.example).
+  "vars": { "API_URL": "https://gym-api-llyr.onrender.com" },
+  "observability": { "enabled": true },
+}

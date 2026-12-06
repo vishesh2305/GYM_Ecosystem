@@ -1,0 +1,46 @@
+# Every commit on main that passes CI deploys Gym OS (apps/gym-os) to Cloudflare Workers (ADR 021).
+#
+# Settings > Secrets and variables > Actions:
+#   Variable CLOUDFLARE_ACCOUNT_ID  the account ID (Cloudflare dashboard, Workers & Pages, right-hand side)
+#   Secret   CLOUDFLARE_API_TOKEN   a token from the "Edit Cloudflare Workers" template
+# Until CLOUDFLARE_ACCOUNT_ID is set, the workflow skips itself.
+name: Deploy Gym OS
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-gym-os
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Only pushes to this repository's main (a fork's branch named main must not deploy), only green CI.
+    if: >
+      vars.CLOUDFLARE_ACCOUNT_ID != '' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build and deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm --filter @gym/gym-os run deploy

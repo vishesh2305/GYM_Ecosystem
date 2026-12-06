@@ -9,6 +9,12 @@ allowBuilds:
   protobufjs: false # version-check script only; OpenTelemetry works without it
   ssh2: false # optional native crypto; Docker over SSH is not used
   cpu-features: false # optional native helper for ssh2
+  workerd: true # Cloudflare's Worker runtime binary, for gym-os local development and wrangler
+
+# Newer than pnpm's minimum release age when gym-os added them; drop once they are older.
+minimumReleaseAgeExclude:
+  - "@tanstack/query-core@5.108.6"
+  - "@tanstack/react-query@5.108.6"
 
 # Security fixes in transitive dependencies (pnpm audit in CI fails on high and critical).
 overrides:

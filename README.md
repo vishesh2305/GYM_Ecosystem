@@ -20,7 +20,8 @@ Plans: `~/gym-platform-plan.md` (product) and `~/gym-platform-build-plan.md` (bu
 | `pnpm db:seed`                        | Load the demo gym "Demo Fitness" (2 branches, 4 plans, 200 members, 4 weekly classes; staff sign in with +91 99000 00001 to 00004) |
 | `pnpm --filter @gym/api dev`          | Run the API with reload on http://localhost:3000 (docs at `/v1/docs.json`)                                                         |
 | `pnpm --filter @gym/api dev:worker`   | Run the background worker (outbox relay, event handlers, maintenance)                                                              |
-| `pnpm build`                          | Production build (`apps/api/dist`)                                                                                                 |
+| `pnpm --filter @gym/gym-os dev`       | Run Gym OS on http://localhost:5173 against the local API (first `cp apps/gym-os/.dev.vars.example apps/gym-os/.dev.vars`)         |
+| `pnpm build`                          | Production build (`apps/api/dist`, `apps/gym-os/dist`)                                                                             |
 | `pnpm --filter @gym/api openapi`      | Regenerate `apps/api/openapi.json` after contract changes                                                                          |
 | `pnpm check`                          | Lint + type-check + tests (with coverage gates) for every package                                                                  |
 | `pnpm format`                         | Prettier                                                                                                                           |
@@ -32,6 +33,7 @@ Local ports avoid 5432/6379 so this project does not clash with other local data
 ```
 apps/
   api/         NestJS 12 + Fastify HTTP API (/v1) and the worker entry point (src/worker.ts)
+  gym-os/      web app for owners and staff (Vite + React), served by a Cloudflare Worker (ADR 021)
 packages/
   domain/      pure business rules (money, feature-flag evaluation, …) — no I/O
   config/      zod-validated environment loading

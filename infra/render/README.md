@@ -62,8 +62,16 @@ Do the steps in order. Keep every value in a password manager; never put them in
 10. **Demo gym** (optional, for showing the app): from the repository on your computer, run
     `DATABASE_URL='<Supabase URI>' pnpm --filter @gym/api exec tsx src/seed-demo.ts`. Never load demo data
     into a database real gyms use.
+11. **Gym OS, the web app for staff** (ADR 021; Cloudflare Workers, free, no card). Sign up at
+    dash.cloudflare.com. Then, from the repository on your computer:
+    `pnpm --filter @gym/gym-os exec wrangler login` (opens the browser), then
+    `pnpm --filter @gym/gym-os run deploy`. It prints the address, `https://gym-os.<account>.workers.dev`.
+    In Render, set `APP_URL` and `CORS_ORIGINS` to that address (staff invite emails link to `APP_URL`).
+    For deploys on every push: in Cloudflare, **My Profile > API Tokens > Create Token > Edit Cloudflare
+    Workers**. In GitHub, **Settings > Secrets and variables > Actions**: secret `CLOUDFLARE_API_TOKEN` (the
+    token) and variable `CLOUDFLARE_ACCOUNT_ID` (shown in Cloudflare under **Workers & Pages**).
 
-From then on, every push to `main` deploys by itself once CI is green.
+From then on, every push to `main` deploys the API and Gym OS by themselves once CI is green.
 
 ## Moving on
 

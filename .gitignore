@@ -12,3 +12,7 @@ coverage/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+
+# Cloudflare Worker local settings (apps/gym-os)
+.dev.vars
+.wrangler/
