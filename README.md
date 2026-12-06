@@ -47,6 +47,7 @@ infra/
   deploy/        the deploy script used by .github/workflows/deploy.yml
 docs/adr/        architecture decision records
 docs/backlog/    user stories with acceptance criteria
+docs/design/     screens, flows and the API endpoints each step calls (build plan B2)
 docs/compliance/ DPDP Act checklist
 docs/runbooks/   restoring the database, handling incidents and data breaches
 ```
