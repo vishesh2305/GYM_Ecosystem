@@ -61,8 +61,6 @@ export async function handle(request: Request, env: Env, doFetch: typeof fetch =
   }
   const access = cookies[ACCESS];
   if (access) headers.set("authorization", `Bearer ${access}`);
-  const client = request.headers.get("cf-connecting-ip");
-  if (client) headers.set("x-forwarded-for", client);
 
   let res: Response;
   try {

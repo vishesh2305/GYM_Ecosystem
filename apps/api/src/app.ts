@@ -25,7 +25,7 @@ export interface CreateAppOptions {
 export async function createApp(env: ApiEnv, options: CreateAppOptions = {}) {
   const adapter = new FastifyAdapter({
     bodyLimit: env.BODY_LIMIT_BYTES,
-    trustProxy: env.TRUST_PROXY,
+    trustProxy: trustProxy(env.TRUST_PROXY),
     requestIdHeader: false,
     genReqId: (req: IncomingMessage) => {
       const incoming = req.headers["x-request-id"];
@@ -38,6 +38,14 @@ export async function createApp(env: ApiEnv, options: CreateAppOptions = {}) {
   });
 
   const fastify = adapter.getInstance();
+  if (env.TRUST_PROXY === "cloudflare")
+    // First hook of all, before the request limits read request.ip. Cloudflare refuses callers who send their
+    // own CF-Connecting-IP, so the one that arrives is the address Cloudflare saw.
+    fastify.addHook("onRequest", async (request) => {
+      const seen = request.headers["cf-connecting-ip"];
+      if (typeof seen === "string") request.raw.headers["x-forwarded-for"] = seen;
+      else delete request.raw.headers["x-forwarded-for"];
+    });
   const served = new Set<string>();
   fastify.addHook("onRoute", (route) => {
     for (const method of [route.method].flat())
@@ -95,4 +103,12 @@ export async function createApp(env: ApiEnv, options: CreateAppOptions = {}) {
   await app.init();
   await fastify.ready();
   return { app, routes: served as ReadonlySet<string> };
+}
+
+/** Fastify's trustProxy for TRUST_PROXY (see env.ts). */
+function trustProxy(setting: ApiEnv["TRUST_PROXY"]) {
+  // A hop count, as Fastify itself compiles a number (Nest's adapter type takes no number).
+  if (typeof setting === "number") return (_address: string, hop: number) => hop < setting;
+  // "cloudflare": the onRequest hook leaves exactly one trusted X-Forwarded-For entry, Cloudflare's.
+  return setting === "cloudflare" ? true : setting;
 }

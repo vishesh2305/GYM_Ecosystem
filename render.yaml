@@ -17,7 +17,7 @@ services:
       - key: LOG_LEVEL
         value: info
       - key: TRUST_PROXY
-        value: "true" # client addresses come from Render's proxy (X-Forwarded-For)
+        value: cloudflare # Render sits behind Cloudflare; its X-Forwarded-For keeps what callers send
       - key: DB_POOL_MAX
         value: "5" # per pool (API and worker); Supabase Free allows few pooler connections
       - key: SMS_PROVIDER

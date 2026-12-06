@@ -45,7 +45,24 @@ export const apiEnvSchema = baseEnvSchema
     /** Client addresses exempt from every request limit: the load generator during a staging load test. Refused in production. */
     RATE_LIMIT_ALLOW_LIST: csv,
     BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(1_048_576),
-    TRUST_PROXY: z.stringbool().default(false),
+    /**
+     * Where the client's address comes from (request limits, sessions, audit). Proxies append to X-Forwarded-For
+     * and keep what the caller sent, so trust only the hops we run behind:
+     * "false" the connection itself; "cloudflare" Cloudflare's CF-Connecting-IP (Render); a number, that many
+     * proxies' X-Forwarded-For entries (AWS load balancer: 1); "true" every entry, which callers can fake (old
+     * setting, kept so running services start until they move to one of the others).
+     */
+    TRUST_PROXY: z
+      .union([
+        z.literal("false").transform(() => false),
+        z.literal("true").transform(() => true),
+        z.literal("cloudflare"),
+        z
+          .string()
+          .regex(/^[1-9]$/)
+          .transform(Number),
+      ])
+      .default(false),
     DB_POOL_MAX: z.coerce.number().int().positive().default(10),
     /** A read replica for owner reports. Unset: reports read the primary database. */
     DATABASE_READ_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),

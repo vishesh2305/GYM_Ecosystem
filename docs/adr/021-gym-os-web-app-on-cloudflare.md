@@ -38,5 +38,7 @@ read them.
 - Calls go page → Cloudflare → Render (Singapore) → Supabase (Mumbai). The Worker adds a few milliseconds.
 - `APP_URL` on the API must be the Gym OS address, because invite emails link to `APP_URL/invite/<token>`.
 - The member app (Expo) does not use the Worker. It keeps its tokens in the phone's secure storage.
-- The API sees each person's address through `X-Forwarded-For`, which the Worker sets from
-  `CF-Connecting-IP`. Per-address request limits still apply per person.
+- Signed-out calls through the Worker (sign-in codes, refreshes) reach the API from Cloudflare's Worker
+  addresses, so they share one per-address request limit (300 a minute). Signed-in calls are limited per
+  person. Ample for pilot gyms; if it ever is not, the Worker can prove itself to the API with a shared
+  secret and pass the person's address.

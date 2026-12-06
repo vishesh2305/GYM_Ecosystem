@@ -85,7 +85,7 @@ describe("forwarding to the API", () => {
     expect(headerOf(api.calls[0], "authorization")).toBeNull();
   });
 
-  it("forwards a write with its body, idempotency key and the person's address", async () => {
+  it("forwards a write with its body and idempotency key, and no address headers", async () => {
     const api = fakeApi(() => Response.json({ id: "p" }, { status: 201 }));
     const res = await handle(
       browser("/api/v1/orgs/o/invoices/i/payments", {
@@ -109,7 +109,8 @@ describe("forwarding to the API", () => {
     );
     expect(headerOf(api.calls[0], "idempotency-key")).toBe("key-1");
     expect(headerOf(api.calls[0], "content-type")).toBe("application/json");
-    expect(headerOf(api.calls[0], "x-forwarded-for")).toBe("203.0.113.9");
+    // The API takes the address from its own proxy (TRUST_PROXY); one the Worker sent would be ignored.
+    expect(headerOf(api.calls[0], "x-forwarded-for")).toBeNull();
   });
 
   it("keeps a PDF's type and file name", async () => {

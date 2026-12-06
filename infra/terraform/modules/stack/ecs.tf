@@ -32,7 +32,7 @@ locals {
       DEPLOY_ENV                    = var.deploy_env
       HOST                          = "0.0.0.0"
       PORT                          = "3000"
-      TRUST_PROXY                   = "true" # client addresses come from the load balancer's X-Forwarded-For
+      TRUST_PROXY                   = "1" # the address the load balancer appended; earlier entries are the caller's
       OTEL_SEMCONV_STABILITY_OPT_IN = "http"
       OTEL_RESOURCE_ATTRIBUTES      = "service.namespace=${var.deploy_env},deployment.environment.name=${var.deploy_env}"
     },
