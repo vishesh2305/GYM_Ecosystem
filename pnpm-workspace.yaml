@@ -9,3 +9,7 @@ allowBuilds:
   protobufjs: false # version-check script only; OpenTelemetry works without it
   ssh2: false # optional native crypto; Docker over SSH is not used
   cpu-features: false # optional native helper for ssh2
+
+# Security fixes in transitive dependencies (pnpm audit in CI fails on high and critical).
+overrides:
+  cross-spawn: ^7.1.1 # Windows command injection (GHSA-ghv9-86vm-4v8m, -m6qr-m48x-3xhh, -w3gc-668g-rf8f); via eslint
