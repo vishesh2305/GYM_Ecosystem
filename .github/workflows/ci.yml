@@ -74,7 +74,6 @@ jobs:
           config --quiet --severity HIGH,CRITICAL --exit-code 1 /tf
 
   api-breaking-changes:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,7 +81,12 @@ jobs:
           fetch-depth: 0
       - name: Fail on breaking changes to /v1
         run: |
-          base="origin/${{ github.base_ref }}"
+          # Pull requests compare with their base branch; pushes to main with the newest frozen v1 release.
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            base="origin/${{ github.base_ref }}"
+          else
+            base="$(git tag -l 'api-v1.*' --sort=-v:refname | head -1)"
+          fi
           if git cat-file -e "$base:apps/api/openapi.json" 2>/dev/null; then
             mkdir -p /tmp/base
             git show "$base:apps/api/openapi.json" > /tmp/base/openapi.json
