@@ -84,7 +84,8 @@ export const apiEnvSchema = baseEnvSchema
       .pipe(z.array(z.string().regex(/^\+\d{8,15}:\d{6}$/, "must be +<number>:<6 digits>")))
       .transform((pairs) => new Map(pairs.map((p) => p.split(":") as [string, string]))),
     /** "console" prints SMS to the log (development/tests); "msg91" sends DLT templates through MSG91. */
-    SMS_PROVIDER: z.enum(["console", "msg91"]).default("console"),
+    /** "off": no text messages at all (before DLT registration); people sign in by email or Google. */
+    SMS_PROVIDER: z.enum(["console", "msg91", "off"]).default("console"),
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_FLOW_URL: z.url().default("https://control.msg91.com/api/v5/flow"),
     /** JSON object: message key (otp, staff_invite, renewal_due, …) → MSG91 template id (DLT-approved). */

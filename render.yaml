@@ -1,0 +1,60 @@
+# Free hosting on Render: one always-on web service runs the API, the background worker and Redis in one
+# container (apps/api/Dockerfile.render). Setup guide: infra/render/README.md. Values marked sync: false are
+# secrets or per-deployment settings: Render asks for them when the Blueprint is first created.
+services:
+  - type: web
+    name: gym-api
+    runtime: docker
+    plan: free
+    region: singapore # nearest Render region to India; put the Supabase project in Singapore too
+    dockerfilePath: ./apps/api/Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /v1/health
+    autoDeployTrigger: checksPass # deploy main only after GitHub CI is green
+    envVars:
+      - key: DEPLOY_ENV
+        value: staging
+      - key: LOG_LEVEL
+        value: info
+      - key: TRUST_PROXY
+        value: "true" # client addresses come from Render's proxy (X-Forwarded-For)
+      - key: DB_POOL_MAX
+        value: "5" # per pool (API and worker); Supabase Free allows few pooler connections
+      - key: SMS_PROVIDER
+        value: "off" # until DLT registration; people sign in by email or Google
+      - key: WHATSAPP_PROVIDER
+        value: "off"
+      - key: PUSH_PROVIDER
+        value: expo
+      - key: EMAIL_PROVIDER
+        value: smtp
+      - key: PAYMENT_GATEWAY
+        value: razorpay
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_PRIVATE_JWK
+        sync: false
+      - key: AUTH_SECRET
+        sync: false
+      - key: AUTH_ENCRYPTION_KEY
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: EXPO_ACCESS_TOKEN
+        sync: false

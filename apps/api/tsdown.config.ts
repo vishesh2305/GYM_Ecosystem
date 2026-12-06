@@ -4,6 +4,7 @@ export default defineConfig({
   entry: [
     "src/main.ts",
     "src/worker.ts",
+    "src/all-in-one.ts",
     "src/migrate.ts",
     "src/seed-demo.ts",
     "src/instrumentation.ts",

@@ -232,6 +232,10 @@ describe("configured providers", () => {
     expect(
       createChannels(off, createSmsSender(off), createEmailSender(off)).map((c) => c.channel),
     ).toEqual(["push", "sms", "email"]);
+    const noSms = env({ WHATSAPP_PROVIDER: "off", SMS_PROVIDER: "off" });
+    expect(
+      createChannels(noSms, createSmsSender(noSms), createEmailSender(noSms)).map((c) => c.channel),
+    ).toEqual(["push", "email"]);
   });
 
   it("refuse incomplete or development settings in production", () => {

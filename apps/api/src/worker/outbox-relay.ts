@@ -1,9 +1,23 @@
 import type { Database } from "@gym/db";
 import { outboxEvents } from "@gym/db/schema";
 import type { Queue } from "bullmq";
-import { inArray, isNull } from "@gym/db/orm";
+import { gt, inArray, isNull } from "@gym/db/orm";
 import type { Logger } from "pino";
 import type { EventEnvelope } from "../platform/events";
+
+/**
+ * Marks events relayed since `since` as not yet relayed, so the relay queues them again. For a queue that
+ * lost its data (Redis inside the container, all-in-one.ts): handlers that already ran are skipped
+ * (handled_events), the rest run. Returns how many events will be relayed again.
+ */
+export async function republishRecent(db: Database, since: Date): Promise<number> {
+  const rows = await db
+    .update(outboxEvents)
+    .set({ publishedAt: null })
+    .where(gt(outboxEvents.publishedAt, since))
+    .returning({ id: outboxEvents.id });
+  return rows.length;
+}
 
 /**
  * Moves committed outbox rows to the queue. The job id is the event id, so a crash between enqueue and

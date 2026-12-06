@@ -206,7 +206,7 @@ export function createChannels(env: ApiEnv, sms: SmsSender, email: EmailSender):
   const all: (ChannelAdapter | null)[] = [
     push,
     whatsapp,
-    new SmsChannel(sms),
+    env.SMS_PROVIDER === "off" ? null : new SmsChannel(sms),
     new EmailChannel(email),
   ];
   return all.filter((c): c is ChannelAdapter => c !== null);

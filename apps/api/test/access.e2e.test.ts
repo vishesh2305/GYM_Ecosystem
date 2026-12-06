@@ -1,12 +1,13 @@
 import { createDb, withTenant, type DbHandle } from "@gym/db";
 import { asc, eq } from "@gym/db/orm";
-import { checkIns, invoices, members, memberships, outboxEvents } from "@gym/db/schema";
+import { checkIns, invoices, members, memberships, outboxEvents, users } from "@gym/db/schema";
 import { addDays } from "@gym/domain";
 import { Secret, TOTP } from "otpauth";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { runAutoCheckOut } from "../src/access/occupancy";
 import { checkPassCode } from "../src/access/passes";
 import { createApp } from "../src/app";
+import { SessionService } from "../src/auth/session.service";
 import { createWorker, type WorkerHandle } from "../src/worker/create-worker";
 import { gymWithMember, signedInUser, testEnv } from "./helpers";
 
@@ -68,13 +69,38 @@ describe("members' app accounts", () => {
     expect(linked?.userId).toBe(me.user.id);
   });
 
-  it("shows nothing to someone without a verified phone, or without sign-in", async () => {
+  it("links the member record with my verified email too, for sign-in without text messages", async () => {
+    const email = `asha${String(Math.random()).slice(2)}@example.com`;
     const g = await gymWithMember(api, dbh.db);
-    await memberWithPhone(g, randomPhone());
-    const emailOnly = await signedInUser(api, dbh.db, {
-      email: `x${Math.random()}@example.com`,
+    const res = await g.call("POST", `${g.base}/members`, {
+      name: "Asha",
+      email: email.toUpperCase(), // stored lower-cased
+      homeBranchId: g.branch.id,
     });
-    expect((await get("/v1/me/gyms", emailOnly.headers)).json()).toEqual([]);
+    expect(res.statusCode).toBe(201);
+    const me = await signedInUser(api, dbh.db, { email });
+    const gyms = (await get("/v1/me/gyms", me.headers)).json();
+    expect(gyms.map((x: { memberId: string }) => x.memberId)).toEqual([res.json().id]);
+  });
+
+  it("shows nothing for a phone or email that is not verified, or without sign-in", async () => {
+    const phone = randomPhone();
+    const email = `ravi${String(Math.random()).slice(2)}@example.com`;
+    const g = await gymWithMember(api, dbh.db);
+    await g.call("POST", `${g.base}/members`, {
+      name: "Ravi",
+      phone,
+      email,
+      homeBranchId: g.branch.id,
+    });
+    const [unverified] = await dbh.db
+      .insert(users)
+      .values({ name: "Ravi", phone, email })
+      .returning();
+    if (!unverified) throw new Error("insert failed");
+    const session = await api.get(SessionService).createSession(unverified.id, { amr: ["otp"] });
+    const headers = { authorization: `Bearer ${session.accessToken}` };
+    expect((await get("/v1/me/gyms", headers)).json()).toEqual([]);
     expect((await get("/v1/me/gyms", {})).statusCode).toBe(401);
   });
 });

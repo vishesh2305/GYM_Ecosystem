@@ -53,6 +53,39 @@ async function inviteBySms(
   return { res, phone, token: tokenIn(sms.sent.at(-1)?.text) };
 }
 
+describe("inviting staff with text messages switched off (SMS_PROVIDER=off)", () => {
+  it("refuses an SMS invite before saving it; an email invite still works", async () => {
+    const { app } = await createApp(testEnv({ SMS_PROVIDER: "off" }));
+    try {
+      const owner = await signedInStaff(app, dbh.db, { name: "Owner" });
+      const created = await app.inject({
+        method: "POST",
+        url: "/v1/orgs",
+        headers: owner.headers,
+        payload: { name: "Quiet Gym", branch: { name: "Aundh", city: "Pune" } },
+      });
+      const base = `/v1/orgs/${created.json().organisation.id}`;
+      const invite = (payload: object) =>
+        app.inject({ method: "POST", url: `${base}/invites`, headers: owner.headers, payload });
+      const bySms = await invite({ channel: "sms", phone: randomPhone(), role: "front_desk" });
+      expect(bySms.statusCode).toBe(400);
+      expect(bySms.json().detail).toMatch(/email/);
+      const saved = await withTenant(dbh.db, created.json().organisation.id, (tx) =>
+        tx.select().from(staffInvites),
+      );
+      expect(saved).toEqual([]);
+      const byEmail = await invite({
+        channel: "email",
+        email: "desk@example.com",
+        role: "front_desk",
+      });
+      expect(byEmail.statusCode).toBe(201);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe("inviting staff", () => {
   it("an SMS invite with a link; the invited person accepts and gets the role", async () => {
     const g = await gym();

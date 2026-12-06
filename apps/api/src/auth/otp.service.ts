@@ -55,6 +55,10 @@ export class OtpService {
     const id = v7();
     const testCode =
       input.channel === "sms" ? this.env.OTP_TEST_NUMBERS.get(destination) : undefined;
+    if (input.channel === "sms" && this.env.SMS_PROVIDER === "off" && !testCode)
+      throw new BadRequestException(
+        "Sign-in by text message is not available yet. Please sign in with your email or Google.",
+      );
     const code = testCode ?? String(randomInt(0, 1_000_000)).padStart(6, "0");
     const expiresAt = new Date(Date.now() + this.env.OTP_TTL_SECONDS * 1000);
     await this.db.db.insert(otpChallenges).values({

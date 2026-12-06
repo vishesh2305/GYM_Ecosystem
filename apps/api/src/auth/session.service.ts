@@ -145,6 +145,23 @@ export class SessionService {
       .orderBy(desc(sessions.lastUsedAt));
   }
 
+  /**
+   * Writes back the revocations whose access tokens may still be valid, after Redis lost its data (Redis
+   * inside the container, all-in-one.ts). Returns how many.
+   */
+  async restoreRevocations(): Promise<number> {
+    const ttlMs = this.env.ACCESS_TOKEN_TTL_SECONDS * 1000;
+    const recent = await this.db.db
+      .select({ id: sessions.id, revokedAt: sessions.revokedAt, reason: sessions.revokedReason })
+      .from(sessions)
+      .where(gt(sessions.revokedAt, new Date(Date.now() - ttlMs)));
+    for (const s of recent) {
+      const left = Math.ceil(((s.revokedAt?.getTime() ?? 0) + ttlMs - Date.now()) / 1000);
+      if (left > 0) await this.redis.set(revokedKey(s.id), s.reason ?? "revoked", "EX", left);
+    }
+    return recent.length;
+  }
+
   /** Redis first (fast); falls back to the database if Redis is unavailable, so revocation always holds. */
   async isRevoked(sessionId: string): Promise<boolean> {
     try {

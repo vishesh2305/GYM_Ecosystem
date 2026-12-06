@@ -63,6 +63,8 @@ export class StaffService {
         ? normalizePhone(body.phone, this.env.DEFAULT_PHONE_REGION as CountryCode)
         : body.email.trim().toLowerCase();
     if (!destination) throw new BadRequestException("Enter a valid mobile number");
+    if (body.channel === "sms" && this.env.SMS_PROVIDER === "off")
+      throw new BadRequestException("Text messages are not available yet. Please invite by email.");
 
     const [existingUser] = await this.db.db
       .select({ id: users.id })

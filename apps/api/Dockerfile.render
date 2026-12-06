@@ -1,0 +1,23 @@
+# Free hosting on Render (infra/render/README.md): one container runs Redis (Valkey), then dist/all-in-one.mjs,
+# which migrates the database and serves the API with the background worker in the same process.
+# Redis keeps nothing on disk; all-in-one.ts restores what matters after a restart. The paid AWS setup uses
+# ./Dockerfile instead. Build from the repository root: docker build -f apps/api/Dockerfile.render .
+FROM node:24-alpine AS build
+RUN corepack enable
+WORKDIR /repo
+COPY . .
+RUN pnpm install --frozen-lockfile \
+  && pnpm --filter @gym/api build \
+  && pnpm --filter @gym/api deploy --prod --legacy /out
+
+FROM node:24-alpine
+RUN apk add --no-cache valkey valkey-cli
+ARG RELEASE=dev
+ENV NODE_ENV=production RELEASE=$RELEASE REDIS_URL=redis://127.0.0.1:6379
+WORKDIR /app
+COPY --from=build --chown=node:node /out ./
+COPY --from=build --chown=node:node /repo/packages/db/migrations ./migrations
+USER node
+EXPOSE 3000
+# noeviction: the queue library must never lose keys to memory pressure; 64 MB is plenty for a pilot.
+CMD ["sh", "-c", "valkey-server --bind 127.0.0.1 --save '' --appendonly no --maxmemory 64mb --maxmemory-policy noeviction --dir /tmp --pidfile /tmp/valkey.pid --daemonize yes && until valkey-cli ping >/dev/null 2>&1; do sleep 0.2; done && exec node --enable-source-maps --import ./dist/instrumentation.mjs dist/all-in-one.mjs"]

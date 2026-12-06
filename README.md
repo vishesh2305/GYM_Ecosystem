@@ -38,6 +38,7 @@ packages/
   contracts/   route contracts (zod): server validation, OpenAPI, typed client
   db/          Drizzle schema, migrations, tenant scope (RLS), column helpers
 infra/
+  render/        free hosting on Render until gyms pay (render.yaml, setup guide in its README, ADR 020)
   terraform/     AWS and Supabase for staging and production (setup guide in its README)
   observability/ dashboards, and a local monitoring stack (docker compose --profile observability)
   synthetics/    the sign-in, check-in and payment check Grafana runs every 10 minutes

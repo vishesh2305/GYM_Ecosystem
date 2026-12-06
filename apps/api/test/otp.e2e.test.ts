@@ -208,6 +208,44 @@ describe("codes are hard to abuse", () => {
   });
 });
 
+describe("text messages switched off (SMS_PROVIDER=off, no DLT registration yet)", () => {
+  it("refuses SMS codes with a way forward, still allows test numbers, and email codes still work", async () => {
+    const app = (
+      await createApp(testEnv({ SMS_PROVIDER: "off", OTP_TEST_NUMBERS: "+919900000008:135791" }))
+    ).app;
+    const ask = (payload: Record<string, string>) =>
+      app.inject({ method: "POST", url: "/v1/auth/otp/request", payload, remoteAddress: nextIp() });
+    try {
+      const sms = await ask({ channel: "sms", phone: "9812345678" });
+      expect(sms.statusCode).toBe(400);
+      expect(sms.json().detail).toMatch(/email or Google/);
+      expect((await ask({ channel: "sms", phone: "9900000008" })).statusCode).toBe(202);
+      expect((await ask({ channel: "email", email: "asha@example.com" })).statusCode).toBe(202);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("is allowed in production", () => {
+    const prod = parseEnv(
+      apiEnvSchema,
+      rawTestEnv({
+        NODE_ENV: "production",
+        SMS_PROVIDER: "off",
+        PUSH_PROVIDER: "expo",
+        WHATSAPP_PROVIDER: "off",
+        EMAIL_PROVIDER: "smtp",
+        SMTP_URL: "smtp://user:pass@smtp.example.com:2525",
+        PAYMENT_GATEWAY: "razorpay",
+        RAZORPAY_KEY_ID: "rzp_test_x",
+        RAZORPAY_KEY_SECRET: "secret",
+        RAZORPAY_WEBHOOK_SECRET: "webhook-secret",
+      }),
+    );
+    expect(prod.SMS_PROVIDER).toBe("off");
+  });
+});
+
 describe("test sign-in numbers (staging)", () => {
   it("sign in with their fixed code, send nothing, and keep every other limit", async () => {
     const app = (
