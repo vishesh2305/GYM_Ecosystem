@@ -73,3 +73,42 @@ describe("request limits are per person when signed in", () => {
     }
   });
 });
+
+describe("load generator allow list (staging load tests)", () => {
+  it("lifts every request limit for listed addresses only, including the stricter sign-in limits", async () => {
+    const loadIp = "10.251.0.1";
+    const { app } = await createApp(
+      testEnv({ DEPLOY_ENV: "staging", RATE_LIMIT_MAX: "2", RATE_LIMIT_ALLOW_LIST: loadIp }),
+    );
+    try {
+      const me = (ip: string) => app.inject({ method: "GET", url: "/v1/me", remoteAddress: ip });
+      const requestCode = (ip: string) =>
+        app.inject({
+          method: "POST",
+          url: "/v1/auth/otp/request",
+          payload: { channel: "sms", phone: `+9198${String(Math.random()).slice(2, 10)}` },
+          remoteAddress: ip,
+        });
+      const listed = [];
+      for (let i = 0; i < 3; i++) listed.push((await me(loadIp)).statusCode);
+      expect(listed).not.toContain(429);
+      const codes = [];
+      for (let i = 0; i < 11; i++) codes.push((await requestCode(loadIp)).statusCode);
+      expect(codes.every((s) => s === 202)).toBe(true);
+
+      const other = randomIp();
+      const unlisted = [];
+      for (let i = 0; i < 3; i++) unlisted.push((await me(other)).statusCode);
+      expect(unlisted[2]).toBe(429);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("is refused in production", () => {
+    const env = (DEPLOY_ENV: string) =>
+      testEnv({ DEPLOY_ENV, RATE_LIMIT_ALLOW_LIST: "203.0.113.7" });
+    expect(env("staging").RATE_LIMIT_ALLOW_LIST).toEqual(["203.0.113.7"]);
+    expect(() => env("production")).toThrow(/RATE_LIMIT_ALLOW_LIST/);
+  });
+});

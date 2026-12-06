@@ -3,6 +3,7 @@ import type { Database } from "./client";
 import { addDays, planEndDate, priceBreakdown, todayIn } from "@gym/domain";
 import {
   branches,
+  classes,
   members,
   memberships,
   organisations,
@@ -235,5 +236,54 @@ export async function seed(db: Database): Promise<void> {
       ];
     });
     await tx.insert(memberships).values(membershipRows).onConflictDoNothing();
+
+    // A weekly timetable (0 = Sunday); the worker's hourly job creates the sessions members book.
+    const [koregaon, baner] = DEMO.branchIds;
+    await tx
+      .insert(classes)
+      .values(
+        [
+          {
+            branchId: koregaon,
+            name: "Morning HIIT",
+            weekdays: [1, 2, 3, 4, 5, 6],
+            startTime: "06:30",
+            durationMinutes: 45,
+            capacity: 20,
+          },
+          {
+            branchId: koregaon,
+            name: "Yoga",
+            weekdays: [0, 1, 2, 3, 4, 5, 6],
+            startTime: "07:30",
+            durationMinutes: 60,
+            capacity: 25,
+          },
+          {
+            branchId: baner,
+            name: "Evening Strength",
+            weekdays: [1, 2, 3, 4, 5],
+            startTime: "18:30",
+            durationMinutes: 60,
+            capacity: 15,
+          },
+          {
+            branchId: baner,
+            name: "Zumba",
+            weekdays: [2, 4, 6],
+            startTime: "19:30",
+            durationMinutes: 45,
+            capacity: 30,
+          },
+        ].map((c, i) => ({
+          ...c,
+          id: demoId(5, i + 1),
+          tenantId: DEMO.orgId,
+          branchId: c.branchId as string,
+          startsOn: today,
+          cancelWindowMinutes: 120,
+        })),
+      )
+      .onConflictDoNothing();
   });
 }

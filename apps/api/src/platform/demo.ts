@@ -3,6 +3,7 @@ import { and, eq, isNull } from "@gym/db/orm";
 import { kiosks } from "@gym/db/schema";
 import { randomBytes } from "node:crypto";
 import { hashToken } from "../common/crypto";
+import { runSessionGeneration } from "../scheduling/timetable";
 
 const KIOSK_NAME = "Synthetic check";
 
@@ -27,5 +28,7 @@ export async function loadDemo(db: Database): Promise<string> {
       createdBy: DEMO.staff[0]?.id,
     });
   });
+  // Bookable sessions straight away, instead of after the worker's next hourly run.
+  await runSessionGeneration(db);
   return token;
 }

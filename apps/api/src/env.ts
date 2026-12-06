@@ -42,6 +42,8 @@ export const apiEnvSchema = baseEnvSchema
     CORS_ORIGINS: csv,
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
     RATE_LIMIT_WINDOW: z.string().default("1 minute"),
+    /** Client addresses exempt from every request limit: the load generator during a staging load test. Refused in production. */
+    RATE_LIMIT_ALLOW_LIST: csv,
     BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(1_048_576),
     TRUST_PROXY: z.stringbool().default(false),
     DB_POOL_MAX: z.coerce.number().int().positive().default(10),
@@ -142,6 +144,13 @@ export const apiEnvSchema = baseEnvSchema
         code: "custom",
         path: ["OTP_TEST_NUMBERS"],
         message: "test sign-in numbers cannot be used in production",
+      });
+    }
+    if (env.DEPLOY_ENV === "production" && env.RATE_LIMIT_ALLOW_LIST.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RATE_LIMIT_ALLOW_LIST"],
+        message: "request limits cannot be lifted in production",
       });
     }
     if (env.NODE_ENV === "production" && env.SMS_PROVIDER === "console") {

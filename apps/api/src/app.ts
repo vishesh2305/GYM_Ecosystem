@@ -79,8 +79,11 @@ export async function createApp(env: ApiEnv, options: CreateAppOptions = {}) {
     },
     max: env.RATE_LIMIT_MAX,
     timeWindow: env.RATE_LIMIT_WINDOW,
+    // A function: an array would be compared with the generated key ("ip:…"), not the address.
+    allowList: (request) => env.RATE_LIMIT_ALLOW_LIST.includes(request.ip),
     redis,
-    nameSpace: "rl:api:",
+    // Per QUEUE_PREFIX, like the queues: deployments (and test files) sharing one Redis keep separate counts.
+    nameSpace: `rl:api:${env.QUEUE_PREFIX}:`,
     // Fail open if Redis is down: availability over strict limiting; /v1/ready reports the outage.
     skipOnError: true,
     errorResponseBuilder: (_request, context) =>

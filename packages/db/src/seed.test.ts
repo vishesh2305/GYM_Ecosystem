@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, inject } from "vitest";
 import { createDb, type DbHandle } from "./client";
-import { branches, members, memberships, plans, staffMembers, users } from "./schema";
+import { branches, classes, members, memberships, plans, staffMembers, users } from "./schema";
 import { DEMO, seed } from "./seed";
 import { withTenant } from "./tenant";
 import { inArray } from "drizzle-orm";
@@ -52,5 +52,14 @@ describe("demo data", () => {
     expect(membershipRows).toHaveLength(180);
     expect(membershipRows.filter((m) => m.status === "active").length).toBeGreaterThan(100);
     expect(membershipRows.some((m) => m.status === "expired")).toBe(true);
+
+    const timetable = await withTenant(handle.db, DEMO.orgId, (tx) => tx.select().from(classes));
+    expect(timetable.map((c) => c.name).sort()).toEqual([
+      "Evening Strength",
+      "Morning HIIT",
+      "Yoga",
+      "Zumba",
+    ]);
+    expect(new Set(timetable.map((c) => c.branchId))).toEqual(new Set(DEMO.branchIds));
   });
 });

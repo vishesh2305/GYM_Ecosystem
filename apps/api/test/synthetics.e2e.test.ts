@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb, type DbHandle } from "@gym/db";
+import { createDb, DEMO, withTenant, type DbHandle } from "@gym/db";
+import { classSessions } from "@gym/db/schema";
 import { createApp } from "../src/app";
 import { loadDemo } from "../src/platform/demo";
 import { testEnv } from "./helpers";
@@ -41,6 +42,12 @@ describe("synthetic check of sign-in, check-in and payments", () => {
       api.inject({ url: "/v1/kiosk", headers: { "x-kiosk-token": token } });
     expect((await kiosk(replacedToken)).statusCode).toBe(401);
     expect((await kiosk(kioskToken)).statusCode).toBe(200);
+  });
+
+  it("the demo gym has class sessions to book for the next two weeks", async () => {
+    const sessions = await withTenant(dbh.db, DEMO.orgId, (tx) => tx.select().from(classSessions));
+    expect(sessions.length).toBeGreaterThan(20);
+    expect(sessions.every((s) => s.startsAt > new Date())).toBe(true);
   });
 
   it("passes against a running API, exactly as Grafana runs it", async () => {

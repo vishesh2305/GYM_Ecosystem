@@ -47,6 +47,12 @@ variable "admin_cidrs" {
   default     = []
 }
 
+variable "load_generator_ips" {
+  description = "During a load test only (infra/load): addresses of the load generator. Lifts the app's request limits for them and the firewall's per-address limit for everyone. Empty it again afterwards."
+  type        = list(string)
+  default     = []
+}
+
 variable "otlp_endpoint" {
   description = "Grafana Cloud OTLP endpoint (the auth header is the OTEL_EXPORTER_OTLP_HEADERS secret)."
   type        = string
@@ -90,6 +96,7 @@ module "stack" {
   api_domain          = "api.${var.zone_name}"
   image               = var.image
   backup_image        = var.backup_image
+  waf_rate_limit      = length(var.load_generator_ips) > 0 ? 2000000000 : 3000
   single_nat_gateway  = true
   deletion_protection = false
   log_retention_days  = 14
@@ -98,7 +105,7 @@ module "stack" {
   worker              = { cpu = 256, memory = 512, count = 1 }
   cache_node_type     = "cache.t4g.micro"
   cache_replicas      = 0
-  app_env = {
+  app_env = merge({
     LOG_LEVEL                   = "info"
     APP_URL                     = "https://app.${var.zone_name}"
     CORS_ORIGINS                = "https://app.${var.zone_name}"
@@ -109,7 +116,11 @@ module "stack" {
     EMAIL_PROVIDER              = "smtp"
     PAYMENT_GATEWAY             = "razorpay" # with Razorpay test-mode keys
     OTEL_EXPORTER_OTLP_ENDPOINT = var.otlp_endpoint
-  }
+    RATE_LIMIT_ALLOW_LIST       = join(",", var.load_generator_ips)
+    },
+    # The load test signs the same test numbers in many times a minute (3 codes per 15 minutes otherwise).
+    length(var.load_generator_ips) > 0 ? { OTP_MAX_PER_WINDOW = "1000000" } : {},
+  )
   secret_keys = [
     "DATABASE_URL", "JWT_PRIVATE_JWK", "AUTH_SECRET", "AUTH_ENCRYPTION_KEY", "MSG91_AUTH_KEY",
     "MSG91_TEMPLATE_IDS", "SMTP_URL", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET",
