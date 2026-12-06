@@ -14,7 +14,10 @@ import { DB } from "../tokens";
 
 export type InvoiceOut = z.output<typeof routes.getInvoice.response>;
 
-async function withLines(tx: Tx, rows: (typeof invoices.$inferSelect)[]): Promise<InvoiceOut[]> {
+export async function withLines(
+  tx: Tx,
+  rows: (typeof invoices.$inferSelect)[],
+): Promise<InvoiceOut[]> {
   const lines = rows.length
     ? await tx
         .select()
@@ -56,6 +59,26 @@ async function withLines(tx: Tx, rows: (typeof invoices.$inferSelect)[]): Promis
         gstRateBps: l.gstRateBps,
       })),
   }));
+}
+
+/** What a member owes (positive) or has in credit (negative): their receivable ledger account. */
+export async function memberBalance(tx: Tx, memberId: string): Promise<{ balancePaise: number }> {
+  const [row] = await tx
+    .select({
+      balance: sql<string>`coalesce(sum(${ledgerEntries.debitPaise} - ${ledgerEntries.creditPaise}), 0)`,
+    })
+    .from(ledgerEntries)
+    .where(and(eq(ledgerEntries.account, "receivable"), eq(ledgerEntries.memberId, memberId)));
+  return { balancePaise: Number(row?.balance ?? 0) };
+}
+
+/** The invoice as a PDF, with a file name taken from its number. */
+export function sendPdf(reply: FastifyReply, invoice: InvoiceOut): Promise<Buffer> {
+  void reply.header(
+    "content-disposition",
+    `inline; filename="${invoice.number.replaceAll("/", "-")}.pdf"`,
+  );
+  return renderInvoicePdf(invoice);
 }
 
 /** Money is visible to owners, managers and front desk; trainers do not see it. */
@@ -108,12 +131,7 @@ export class InvoicesController {
     @Param(new ZodPipe(contracts.getInvoicePdf.params)) params: { invoiceId: string },
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<Buffer> {
-    const invoice = await this.get(tenant, params);
-    void reply.header(
-      "content-disposition",
-      `inline; filename="${invoice.number.replaceAll("/", "-")}.pdf"`,
-    );
-    return renderInvoicePdf(invoice);
+    return sendPdf(reply, await this.get(tenant, params));
   }
 
   @Get("members/:memberId/balance")
@@ -122,16 +140,6 @@ export class InvoicesController {
     @Param(new ZodPipe(contracts.getMemberBalance.params)) params: { memberId: string },
   ): Promise<{ balancePaise: number }> {
     await this.members.find(tenant, params.memberId);
-    const [row] = await withTenant(this.db.db, tenant.tenantId, (tx) =>
-      tx
-        .select({
-          balance: sql<string>`coalesce(sum(${ledgerEntries.debitPaise} - ${ledgerEntries.creditPaise}), 0)`,
-        })
-        .from(ledgerEntries)
-        .where(
-          and(eq(ledgerEntries.account, "receivable"), eq(ledgerEntries.memberId, params.memberId)),
-        ),
-    );
-    return { balancePaise: Number(row?.balance ?? 0) };
+    return withTenant(this.db.db, tenant.tenantId, (tx) => memberBalance(tx, params.memberId));
   }
 }

@@ -203,3 +203,75 @@ export const getInvoicePdf = defineRoute({
   params: z.object({ orgId: z.uuid(), invoiceId: z.uuid() }),
   response: z.unknown(),
 });
+
+// The member's own money at one gym (member app). Same shapes as the staff routes above.
+const myGymParams = z.object({ orgId: z.uuid() });
+const myInvoiceParams = z.object({ orgId: z.uuid(), invoiceId: z.uuid() });
+
+export const listMyInvoices = defineRoute({
+  method: "GET",
+  path: "/v1/me/gyms/{orgId}/invoices",
+  summary: "My invoices and credit notes at this gym, newest first",
+  tag: "me",
+  params: myGymParams,
+  response: z.array(invoice),
+});
+
+export const getMyBalance = defineRoute({
+  method: "GET",
+  path: "/v1/me/gyms/{orgId}/balance",
+  summary: "What I owe this gym (positive) or have in credit (negative)",
+  tag: "me",
+  params: myGymParams,
+  response: z.object({ balancePaise: z.number().int() }),
+});
+
+export const getMyInvoicePdf = defineRoute({
+  method: "GET",
+  path: "/v1/me/gyms/{orgId}/invoices/{invoiceId}/pdf",
+  summary: "Printable PDF of my invoice or credit note (application/pdf)",
+  tag: "me",
+  params: myInvoiceParams,
+  response: z.unknown(),
+});
+
+export const payMyInvoiceOnline = defineRoute({
+  method: "POST",
+  path: "/v1/me/gyms/{orgId}/invoices/{invoiceId}/pay-online",
+  summary:
+    "Pay what is due on my invoice: returns the payment-gateway order to open in the app's checkout",
+  tag: "me",
+  params: myInvoiceParams,
+  response: checkoutOrder,
+  status: 201,
+});
+
+export const payMyInvoiceWithAutopay = defineRoute({
+  method: "POST",
+  path: "/v1/me/gyms/{orgId}/invoices/{invoiceId}/pay-autopay",
+  summary:
+    "Pay what is due on my invoice and set up UPI AutoPay for my renewals (opened in the app's checkout)",
+  tag: "me",
+  params: myInvoiceParams,
+  response: startAutopay.response,
+  status: 201,
+});
+
+export const getMyAutopay = defineRoute({
+  method: "GET",
+  path: "/v1/me/gyms/{orgId}/autopay",
+  summary: "My UPI AutoPay at this gym (404 when I have none)",
+  tag: "me",
+  params: myGymParams,
+  response: autopayMandate,
+});
+
+export const cancelMyAutopay = defineRoute({
+  method: "DELETE",
+  path: "/v1/me/gyms/{orgId}/autopay",
+  summary: "Turn off my UPI AutoPay at this gym",
+  tag: "me",
+  params: myGymParams,
+  response: z.undefined(),
+  status: 204,
+});

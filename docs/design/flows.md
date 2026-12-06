@@ -26,7 +26,7 @@ Staff must also pass two-step verification (authenticator app).
 
 | Tab     | What it holds                                                             | Main endpoints                                                                                            |
 | ------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Home    | Gym pass (QR), membership and dues, how busy the gym is, next class       | `GET /me/gyms`, `GET /me/gyms/{orgId}/pass`, `GET …/occupancy`, `GET …/bookings`                          |
+| Home    | Gym pass (QR), membership and dues, how busy the gym is, next class       | `GET /me/gyms`, `GET /me/gyms/{orgId}/pass`, `…/memberships`, `…/balance`, `…/occupancy`, `…/bookings`    |
 | Train   | Workout logger, exercise library, personal records, body measurements     | `GET /exercises`, `POST /me/sync`, `GET /me/workouts`, `GET /me/personal-records`, `GET /me/body-metrics` |
 | Book    | Class timetable, my bookings, waitlist                                    | `GET …/sessions`, `POST …/sessions/{id}/bookings`, `POST …/bookings/{id}/cancel`                          |
 | Profile | Profile, gyms, notifications, privacy (export, delete), devices, sign-out | `GET/PATCH /me`, `…/notification-preferences`, `/me/consents`, `/me/privacy/*`, `/auth/sessions`          |
@@ -72,7 +72,7 @@ Keep tokens in secure storage; on a 401 call `POST /auth/refresh` once, then sig
   seconds. Works offline once fetched.
 - How busy: `GET …/occupancy` (per branch).
 - Next class: the first upcoming item of `GET …/bookings`.
-- Membership (plan, end date, paused?) and dues: **gaps G1 and G2** (section 6).
+- Membership (plan, end date, status): `GET …/memberships`. What I owe: `GET …/balance`.
 
 **M3. Check in at the gym**
 
@@ -97,7 +97,14 @@ Keep tokens in secure storage; on a 401 call `POST /auth/refresh` once, then sig
    `POST /me/sync` (safe to retry).
 3. History: `GET /me/workouts`; records: `GET /me/personal-records`; measurements: `GET /me/body-metrics`.
 
-**M6. Pay dues and renew**: **gaps G2 and G3**. Today only staff can see invoices and start an online payment.
+**M6. Pay dues and renew**
+
+1. Invoices: `GET /me/gyms/{orgId}/invoices` (unpaid first in the design: `status` is `issued` or
+   `partially_paid`). Receipt: `GET …/invoices/{invoiceId}/pdf`.
+2. Pay: `POST …/invoices/{invoiceId}/pay-online`, or `POST …/pay-autopay` to pay and switch on UPI AutoPay for
+   renewals. Open Razorpay Checkout with the answer; the result arrives by webhook, so reload the invoice
+   until it is `paid`. Renewal invoices appear by themselves before a membership ends.
+3. AutoPay: `GET /me/gyms/{orgId}/autopay` (404: none), turn it off with `DELETE` (the gym sees the same).
 
 **M7. Settings and privacy**
 
@@ -122,7 +129,7 @@ Keep tokens in secure storage; on a 401 call `POST /auth/refresh` once, then sig
 6. Staff: `POST /orgs/{orgId}/invites` (by email while SMS is off).
 7. Entrance tablet: `POST …/branches/{id}/kiosks`. The token is shown once: show it as a QR the tablet scans.
 
-Until the platform approves the gym's KYC (`kycStatus`), online payments stay off: show a banner.
+Show the gym's KYC status (`kycStatus`) from the platform's review; online payments do not depend on it yet.
 
 **G2. Staff member joins**: open the invite email, sign in, `POST /invites/accept`, set up two-step
 verification (as G1 step 1). Every later sign-in: code, then `POST /auth/mfa/verify`.
@@ -190,21 +197,21 @@ arrive as leads.
 
 Found while mapping. Each is an additive v1 change (new endpoints or fields only).
 
-| #   | Gap                                                                                                                 | Needed by                 | Priority      |
-| --- | ------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------- |
-| G1  | A member cannot see their own membership: plan, start and end date, paused or not. `GET /me/gyms` gives names only. | Member Home (M2)          | Pilot         |
-| G2  | A member cannot see their own invoices, dues or receipts.                                                           | Member Home, Pay (M2, M6) | Pilot         |
-| G3  | A member cannot pay online or set up AutoPay themselves: `pay-online` and `pay-autopay` are staff-only.             | Pay (M6)                  | Pilot         |
-| G4  | `GET /me/gyms` still says members are linked by phone only; they are also linked by verified email (0074).          | API docs                  | Pilot (text)  |
-| G5  | No uploads: gym logo and colours, member photos, exercise videos (`mediaKey` has no upload or address).             | Gym set-up, profiles      | After pilot   |
-| G6  | No in-app inbox for members (staff see a member's messages; the member cannot).                                     | Member app                | After pilot   |
-| G7  | Members cannot ask for a freeze or cancellation in the app; only staff can do it.                                   | Member app                | After pilot   |
-| G8  | No join by invite link, QR or code; linking needs the gym to have the member's email or phone.                      | Member onboarding         | After pilot   |
-| G9  | No broadcast messages or segments (only the automatic journeys: renewal, class reminder, inactive).                 | Gym OS messaging          | After pilot   |
-| G10 | No member tags or documents (free-text notes only); no health questionnaire (PAR-Q) answers.                        | Members, onboarding       | After pilot   |
-| G11 | No list of a day's payments per staff member (cash drawer closing); `reports/revenue` gives totals only.            | Front desk                | Ask gyms (B1) |
+| #   | Gap                                                                                                      | Needed by                 | Priority      |
+| --- | -------------------------------------------------------------------------------------------------------- | ------------------------- | ------------- |
+| G1  | Done: `GET /me/gyms/{orgId}/memberships`.                                                                | Member Home (M2)          | Done          |
+| G2  | Done: `GET /me/gyms/{orgId}/invoices`, `…/invoices/{id}/pdf`, `…/balance`.                               | Member Home, Pay (M2, M6) | Done          |
+| G3  | Done: `POST …/invoices/{id}/pay-online`, `…/pay-autopay`; `GET`/`DELETE /me/gyms/{orgId}/autopay`.       | Pay (M6)                  | Done          |
+| G4  | Done: the `GET /me/gyms` description now names verified email as well as phone.                          | API docs                  | Done          |
+| G5  | No uploads: gym logo and colours, member photos, exercise videos (`mediaKey` has no upload or address).  | Gym set-up, profiles      | After pilot   |
+| G6  | No in-app inbox for members (staff see a member's messages; the member cannot).                          | Member app                | After pilot   |
+| G7  | Members cannot ask for a freeze or cancellation in the app; only staff can do it.                        | Member app                | After pilot   |
+| G8  | No join by invite link, QR or code; linking needs the gym to have the member's email or phone.           | Member onboarding         | After pilot   |
+| G9  | No broadcast messages or segments (only the automatic journeys: renewal, class reminder, inactive).      | Gym OS messaging          | After pilot   |
+| G10 | No member tags or documents (free-text notes only); no health questionnaire (PAR-Q) answers.             | Members, onboarding       | After pilot   |
+| G11 | No list of a day's payments per staff member (cash drawer closing); `reports/revenue` gives totals only. | Front desk                | Ask gyms (B1) |
 
-G1 to G4 block the member app's core screens: build them next, tests first.
+G1 to G4 were built after v1.0.0 as additive changes (tests: `apps/api/test/my-billing.e2e.test.ts`).
 
 ## 7. Questions for the gym interviews (B1)
 

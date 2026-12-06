@@ -1,6 +1,6 @@
 import { withTenant, type DbHandle } from "@gym/db";
 import { and, eq } from "@gym/db/orm";
-import { payments } from "@gym/db/schema";
+import { payments, type invoices } from "@gym/db/schema";
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import { validate } from "uuid";
 import { z } from "zod";
@@ -50,16 +50,21 @@ export class OnlinePaymentsService {
 
   /** Create a gateway order for what is still due. The order notes carry the tenant and payment ids. */
   async start(tenant: TenantContext, invoiceId: string) {
-    const invoice = await this.payments.visibleInvoice(tenant, invoiceId);
+    return this.startFor(tenant.tenantId, await this.payments.visibleInvoice(tenant, invoiceId));
+  }
+
+  /** `start` for an invoice the caller may already use (staff checks, or the member's own invoice). */
+  async startFor(tenantId: string, invoice: typeof invoices.$inferSelect) {
+    const invoiceId = invoice.id;
     const due = invoice.totalPaise - invoice.paidPaise;
     if (due <= 0 || invoice.kind !== "invoice")
       throw new BadRequestException("Nothing is due on this invoice");
-    return withTenant(this.db.db, tenant.tenantId, async (tx) => {
+    return withTenant(this.db.db, tenantId, async (tx) => {
       await lockPayableInvoice(tx, invoiceId, due);
       const [pending] = await tx
         .insert(payments)
         .values({
-          tenantId: tenant.tenantId,
+          tenantId,
           memberId: invoice.memberId,
           invoiceId,
           method: "online",
@@ -69,7 +74,7 @@ export class OnlinePaymentsService {
         })
         .returning();
       if (!pending) throw new Error("payment insert returned nothing");
-      const notes = { tenantId: tenant.tenantId, paymentId: pending.id };
+      const notes = { tenantId, paymentId: pending.id };
       const { orderId } = await this.gateway.createOrder({
         amountPaise: due,
         receipt: invoice.number,

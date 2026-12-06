@@ -168,7 +168,12 @@ export class MembershipsService {
 
   async list(tenant: TenantContext, memberId: string): Promise<MembershipOut[]> {
     await this.members.find(tenant, memberId);
-    const rows = await withTenant(this.db.db, tenant.tenantId, (tx) =>
+    return this.listFor(tenant.tenantId, memberId);
+  }
+
+  /** A member's memberships, newest first, without the staff branch check (for the member's own). */
+  async listFor(tenantId: string, memberId: string): Promise<MembershipOut[]> {
+    const rows = await withTenant(this.db.db, tenantId, (tx) =>
       tx
         .select()
         .from(memberships)

@@ -1,9 +1,14 @@
 import type { routes } from "@gym/contracts";
+import type { DbHandle } from "@gym/db";
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from "@nestjs/common";
 import type { z } from "zod";
 import { contracts } from "../common/contracts";
 import { ZodPipe } from "../common/zod.pipe";
 import { CurrentTenant, Roles, TenantScoped, type TenantContext } from "../tenancy/tenant.guard";
+import { myMembership } from "../access/my-gyms";
+import { CurrentAuth } from "../auth/auth.guard";
+import type { AuthContext } from "../auth/auth.types";
+import { DB } from "../tokens";
 import { MembershipsService, type MembershipOut } from "./memberships.service";
 
 @TenantScoped()
@@ -77,5 +82,23 @@ export class MembershipActionsController {
     @Param(new ZodPipe(contracts.unfreezeMembership.params)) params: { membershipId: string },
   ): Promise<MembershipOut> {
     return this.service.unfreeze(tenant, params.membershipId);
+  }
+}
+
+/** The member's own memberships at one gym (member app). */
+@Controller("me/gyms/:orgId/memberships")
+export class MyMembershipsController {
+  constructor(
+    @Inject(DB) private readonly db: DbHandle,
+    @Inject(MembershipsService) private readonly service: MembershipsService,
+  ) {}
+
+  @Get()
+  async list(
+    @CurrentAuth() auth: AuthContext,
+    @Param(new ZodPipe(contracts.listMyMemberships.params)) params: { orgId: string },
+  ): Promise<MembershipOut[]> {
+    const gym = await myMembership(this.db.db, auth.userId, params.orgId);
+    return this.service.listFor(gym.orgId, gym.memberId);
   }
 }

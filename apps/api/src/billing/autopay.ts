@@ -1,6 +1,6 @@
 import { withTenant, type DbHandle, type Tx } from "@gym/db";
 import { and, desc, eq, inArray } from "@gym/db/orm";
-import { autopayMandates, payments } from "@gym/db/schema";
+import { autopayMandates, payments, type invoices, type members } from "@gym/db/schema";
 import {
   BadRequestException,
   ConflictException,
@@ -30,6 +30,9 @@ type Mandate = typeof autopayMandates.$inferSelect;
 export type MandateOut = z.output<typeof routes.getAutopay.response>;
 
 const LIVE = ["pending", "active"] as const;
+
+/** Who asked: a staff member at the desk, or the member themselves in the app (their user id). */
+export type Actor = { actorType: "staff" | "member"; actorId: string };
 
 const toMandate = (m: Mandate): MandateOut => ({
   id: m.id,
@@ -83,12 +86,26 @@ export class AutopayService {
    */
   async start(tenant: TenantContext, invoiceId: string) {
     const invoice = await this.payments.visibleInvoice(tenant, invoiceId);
+    const member = await this.members.find(tenant, invoice.memberId);
+    return this.startFor(tenant.tenantId, invoice, member, {
+      actorType: "staff",
+      actorId: tenant.staffId,
+    });
+  }
+
+  /** `start` for an invoice and member the caller may already use (staff checks, or the member's own). */
+  async startFor(
+    tenantId: string,
+    invoice: typeof invoices.$inferSelect,
+    member: typeof members.$inferSelect,
+    actor: Actor,
+  ) {
+    const invoiceId = invoice.id;
     const due = invoice.totalPaise - invoice.paidPaise;
     if (due <= 0 || invoice.kind !== "invoice")
       throw new BadRequestException("Nothing is due on this invoice");
-    const member = await this.members.find(tenant, invoice.memberId);
 
-    return withTenant(this.db.db, tenant.tenantId, async (tx) => {
+    return withTenant(this.db.db, tenantId, async (tx) => {
       await lockPayableInvoice(tx, invoiceId, due);
       const [live] = await this.liveMandate(tx, member.id, true);
       if (live?.status === "active")
@@ -102,7 +119,7 @@ export class AutopayService {
       const [pending] = await tx
         .insert(payments)
         .values({
-          tenantId: tenant.tenantId,
+          tenantId,
           memberId: member.id,
           invoiceId,
           method: "autopay",
@@ -114,7 +131,7 @@ export class AutopayService {
       if (!pending) throw new Error("payment insert returned nothing");
       const mandateId = v7();
       const maxAmountPaise = invoice.totalPaise;
-      const notes = { tenantId: tenant.tenantId, paymentId: pending.id, mandateId };
+      const notes = { tenantId, paymentId: pending.id, mandateId };
       const { orderId, customerId } = await this.gateway.createMandateOrder({
         amountPaise: due,
         maxAmountPaise,
@@ -125,19 +142,18 @@ export class AutopayService {
       await tx.update(payments).set({ gatewayOrderId: orderId }).where(eq(payments.id, pending.id));
       await tx.insert(autopayMandates).values({
         id: mandateId,
-        tenantId: tenant.tenantId,
+        tenantId,
         memberId: member.id,
         status: "pending",
         maxAmountPaise,
         gateway: this.gateway.name,
         gatewayCustomerId: customerId,
         gatewayOrderId: orderId,
-        createdBy: tenant.staffId,
+        createdBy: actor.actorType === "staff" ? actor.actorId : null,
       });
       await recordAudit(tx, {
-        tenantId: tenant.tenantId,
-        actorType: "staff",
-        actorId: tenant.staffId,
+        tenantId,
+        ...actor,
         action: "autopay.requested",
         entityType: "member",
         entityId: member.id,
@@ -161,7 +177,11 @@ export class AutopayService {
 
   async current(tenant: TenantContext, memberId: string): Promise<MandateOut> {
     await this.members.find(tenant, memberId);
-    const [live] = await withTenant(this.db.db, tenant.tenantId, (tx) =>
+    return this.currentFor(tenant.tenantId, memberId);
+  }
+
+  async currentFor(tenantId: string, memberId: string): Promise<MandateOut> {
+    const [live] = await withTenant(this.db.db, tenantId, (tx) =>
       this.liveMandate(tx, memberId, false),
     );
     if (!live) throw new NotFoundException("This member has no AutoPay");
@@ -171,7 +191,14 @@ export class AutopayService {
   /** Stop future charges. An approved mandate is revoked at the gateway first, so a failure there changes nothing. */
   async cancel(tenant: TenantContext, memberId: string): Promise<void> {
     await this.members.find(tenant, memberId);
-    await withTenant(this.db.db, tenant.tenantId, async (tx) => {
+    await this.cancelFor(tenant.tenantId, memberId, {
+      actorType: "staff",
+      actorId: tenant.staffId,
+    });
+  }
+
+  async cancelFor(tenantId: string, memberId: string, actor: Actor): Promise<void> {
+    await withTenant(this.db.db, tenantId, async (tx) => {
       const [live] = await this.liveMandate(tx, memberId, true);
       if (!live) throw new NotFoundException("This member has no AutoPay");
       if (live.gatewayTokenId)
@@ -181,9 +208,8 @@ export class AutopayService {
         .set({ status: "cancelled", cancelledAt: new Date() })
         .where(eq(autopayMandates.id, live.id));
       await recordAudit(tx, {
-        tenantId: tenant.tenantId,
-        actorType: "staff",
-        actorId: tenant.staffId,
+        tenantId,
+        ...actor,
         action: "autopay.cancelled",
         entityType: "member",
         entityId: memberId,

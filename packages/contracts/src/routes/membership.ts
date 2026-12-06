@@ -198,6 +198,15 @@ export const listMemberships = defineRoute({
   response: z.array(membership),
 });
 
+export const listMyMemberships = defineRoute({
+  method: "GET",
+  path: "/v1/me/gyms/{orgId}/memberships",
+  summary: "My memberships at this gym (plan, dates, status), newest first",
+  tag: "me",
+  params: z.object({ orgId: z.uuid() }),
+  response: z.array(membership),
+});
+
 export const enrolMember = defineRoute({
   method: "POST",
   path: "/v1/orgs/{orgId}/members/{memberId}/memberships",

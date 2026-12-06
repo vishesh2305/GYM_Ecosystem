@@ -149,14 +149,20 @@ export class MembersService {
 
   /** A member outside the caller's branches does not exist for them. */
   async find(tenant: TenantContext, memberId: string) {
-    const [row] = await withTenant(this.db.db, tenant.tenantId, (tx) =>
+    const row = await this.findById(tenant.tenantId, memberId);
+    if (!canUseBranch(tenant, row.homeBranchId)) throw new NotFoundException("Member not found");
+    return row;
+  }
+
+  /** The member at this gym, without the staff branch check (for the member's own record). */
+  async findById(tenantId: string, memberId: string) {
+    const [row] = await withTenant(this.db.db, tenantId, (tx) =>
       tx
         .select()
         .from(members)
         .where(and(eq(members.id, memberId), isNull(members.deletedAt))),
     );
-    if (!row || !canUseBranch(tenant, row.homeBranchId))
-      throw new NotFoundException("Member not found");
+    if (!row) throw new NotFoundException("Member not found");
     return row;
   }
 

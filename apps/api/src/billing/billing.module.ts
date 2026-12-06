@@ -4,6 +4,7 @@ import { ENV, PAYMENT_GATEWAY } from "../tokens";
 import { AutopayController, AutopayService } from "./autopay";
 import { createGateway } from "./gateway";
 import { InvoicesController } from "./invoices.controller";
+import { MyBillingController } from "./my-billing";
 import { OnlinePaymentsService } from "./online-payments.service";
 import {
   RazorpayWebhookController,
@@ -22,6 +23,7 @@ import { RefundsController, RefundsService } from "./refunds";
     RazorpayWebhookController,
     RefundsController,
     AutopayController,
+    MyBillingController,
   ],
   providers: [
     PaymentsService,
