@@ -104,6 +104,14 @@ async function findLead(tx: Tx, tenant: TenantContext, leadId: string): Promise<
   return row;
 }
 
+/** A lead that joined or was lost needs no more chasing: its open follow-ups are done. */
+async function closeOpenTasks(tx: Tx, leadId: string) {
+  await tx
+    .update(leadTasks)
+    .set({ doneAt: new Date() })
+    .where(and(eq(leadTasks.leadId, leadId), isNull(leadTasks.doneAt)));
+}
+
 @TenantScoped()
 @Controller("orgs/:orgId")
 export class LeadsController {
@@ -222,6 +230,7 @@ export class LeadsController {
           .where(eq(leads.id, lead.id))
           .returning();
         if (!row) throw new NotFoundException("Lead not found");
+        if (stage === "lost") await closeOpenTasks(tx, lead.id);
         return toLead(row);
       }),
     );
@@ -295,6 +304,7 @@ export class LeadsController {
         .where(eq(leads.id, lead.id))
         .returning();
       if (!row) throw new NotFoundException("Lead not found");
+      await closeOpenTasks(tx, lead.id);
       await recordAudit(tx, {
         tenantId: tenant.tenantId,
         actorType: "staff",

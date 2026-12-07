@@ -6,6 +6,8 @@ import { GymLayout } from "@/pages/gym-layout";
 import { GymsPage } from "@/pages/gyms";
 import { InvitePage } from "@/pages/invite";
 import { KioskPage } from "@/pages/kiosk";
+import { LeadPage } from "@/pages/lead";
+import { LeadsPage } from "@/pages/leads";
 import { MemberPage } from "@/pages/member";
 import { MembersPage } from "@/pages/members";
 import { NotFoundPage } from "@/pages/not-found";
@@ -57,6 +59,8 @@ export const router = createBrowserRouter([
       { path: "members", element: <MembersPage /> },
       { path: "members/:memberId", element: <MemberPage /> },
       { path: "plans", element: <PlansPage /> },
+      { path: "leads", element: <LeadsPage /> },
+      { path: "leads/:leadId", element: <LeadPage /> },
       { path: "staff", element: <StaffPage /> },
       { path: "settings", element: <SettingsPage /> },
     ],

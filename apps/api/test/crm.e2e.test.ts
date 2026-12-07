@@ -189,6 +189,33 @@ describe("follow-up tasks", () => {
     ]);
   });
 
+  it("close when the lead joins or is lost, so nobody chases them any more", async () => {
+    const g = await gymWithMember(api, dbh.db);
+    const dueAt = new Date(Date.now() + 86_400_000).toISOString();
+    const openTasks = async () =>
+      ((await g.call("GET", `${g.base}/tasks`)).json() as (Task & { leadName: string })[]).map(
+        (t) => t.leadName,
+      );
+    const joins = await newLead(g, { name: "Joins" });
+    const leaves = await newLead(g, { name: "Leaves" });
+    const stays = await newLead(g, { name: "Stays" });
+    for (const lead of [joins, leaves, stays])
+      await g.call("POST", `${g.base}/leads/${lead.id}/tasks`, { title: "Call back", dueAt });
+    expect(await openTasks()).toHaveLength(3);
+
+    await g.call("POST", `${g.base}/leads/${joins.id}/convert`);
+    await g.call("PATCH", `${g.base}/leads/${leaves.id}`, {
+      stage: "lost",
+      lostReason: "Too far",
+    });
+
+    expect(await openTasks()).toEqual(["Stays"]);
+    const detail = (await g.call("GET", `${g.base}/leads/${joins.id}`)).json() as {
+      tasks: Task[];
+    };
+    expect(detail.tasks[0]?.doneAt).not.toBeNull();
+  });
+
   it("are hidden from staff of other branches, like the leads themselves", async () => {
     const g = await gymWithMember(api, dbh.db);
     const other = (

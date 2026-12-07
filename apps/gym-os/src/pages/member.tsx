@@ -211,7 +211,7 @@ export function MemberPage() {
   );
 }
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+export function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[10rem_1fr] gap-2">
       <span className="text-muted-foreground">{label}</span>

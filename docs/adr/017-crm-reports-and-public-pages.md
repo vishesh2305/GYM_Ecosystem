@@ -9,7 +9,8 @@
 social, other) and a stage: new → contacted → trial_booked → trial_done → won | lost. Losing needs a reason;
 `won` is reached only through convert, which links the member who already has the lead's phone or creates one,
 and is idempotent; a won lead cannot be edited. A partial unique index keeps one open lead per phone per gym,
-so a repeated enquiry updates it. Booking a trial adds a follow-up task for the next day. Tasks are listed
+so a repeated enquiry updates it. Booking a trial adds a follow-up task for the next day. Joining or losing a lead marks its open
+tasks done. Tasks are listed
 soonest first (`mine=true` for the caller's). Owners, managers and front desk use leads; branch-limited staff
 see their branches' leads only; trainers do not.
 
