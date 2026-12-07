@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { RequireAuth } from "./auth";
+import { ClassesPage } from "@/pages/classes";
 import { DashboardPage } from "@/pages/dashboard";
 import { DeskPage } from "@/pages/desk";
 import { GymLayout } from "@/pages/gym-layout";
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([
       { path: "members", element: <MembersPage /> },
       { path: "members/:memberId", element: <MemberPage /> },
       { path: "plans", element: <PlansPage /> },
+      { path: "classes", element: <ClassesPage /> },
       { path: "leads", element: <LeadsPage /> },
       { path: "leads/:leadId", element: <LeadPage /> },
       { path: "staff", element: <StaffPage /> },

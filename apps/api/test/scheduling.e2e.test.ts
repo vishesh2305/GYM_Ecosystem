@@ -469,6 +469,13 @@ describe("attendance and no-shows", () => {
     expect((await mark(booked.id, false, trainer.headers)).json().status).toBe("no_show");
     expect((await mark(booked.id, true)).json().status).toBe("attended");
     expect((await mark(waiting.id, true)).statusCode).toBe(400);
+    // A member marked as come (or not) still took a place.
+    const from = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    const listed = (await t.g.call("GET", `${t.g.base}/sessions?from=${from}`)).json() as {
+      id: string;
+      booked: number;
+    }[];
+    expect(listed.find((s) => s.id === t.session.id)?.booked).toBe(1);
     await runAttendance(dbh.db);
     const [row] = await withTenant(dbh.db, t.orgId, (tx) =>
       tx

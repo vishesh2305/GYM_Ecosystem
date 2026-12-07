@@ -39,6 +39,7 @@ type Booking = typeof bookings.$inferSelect;
 type BookingOut = z.output<typeof routes.bookSession.response>;
 
 const LIVE: readonly Booking["status"][] = ["confirmed", "waitlisted"];
+const HELD: readonly Booking["status"][] = [...LIVE, "attended", "no_show"];
 const HISTORY = 50;
 const NO_SHOW_DAYS = 30;
 
@@ -97,19 +98,19 @@ export async function withPositions(tx: Tx, rows: readonly Booking[]): Promise<B
   return rows.map((r) => toBooking(r, positions.get(r.id) ?? null));
 }
 
-/** Places taken and members waiting per session. */
+/** Places taken (members marked as come or not still held one) and members waiting, per session. */
 export async function placesTaken(tx: Tx, sessionIds: readonly string[]) {
   const places = new Map<string, { booked: number; waitlisted: number }>();
   if (!sessionIds.length) return places;
   const rows = await tx
     .select({ sessionId: bookings.sessionId, status: bookings.status, n: count() })
     .from(bookings)
-    .where(and(inArray(bookings.sessionId, [...sessionIds]), inArray(bookings.status, [...LIVE])))
+    .where(and(inArray(bookings.sessionId, [...sessionIds]), inArray(bookings.status, [...HELD])))
     .groupBy(bookings.sessionId, bookings.status);
   for (const r of rows) {
     const p = places.get(r.sessionId) ?? { booked: 0, waitlisted: 0 };
-    if (r.status === "confirmed") p.booked = r.n;
-    else p.waitlisted = r.n;
+    if (r.status === "waitlisted") p.waitlisted = r.n;
+    else p.booked += r.n;
     places.set(r.sessionId, p);
   }
   return places;

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  CalendarDays,
   CircleUser,
   ClipboardList,
   LayoutDashboard,
@@ -58,6 +59,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; roles?: StaffRole[] }[
   { to: "desk", label: "Front desk", icon: UserCheck, roles: DESK },
   { to: "members", label: "Members", icon: Users, roles: DESK },
   { to: "leads", label: "Leads", icon: Megaphone, roles: DESK },
+  { to: "classes", label: "Classes", icon: CalendarDays },
   { to: "plans", label: "Plans", icon: ClipboardList, roles: DESK },
   { to: "staff", label: "Staff", icon: UserCog, roles: ["owner", "manager"] },
   { to: "settings", label: "Settings", icon: Settings, roles: ["owner", "manager"] },
