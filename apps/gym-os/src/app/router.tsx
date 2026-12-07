@@ -5,6 +5,7 @@ import { DeskPage } from "@/pages/desk";
 import { GymLayout } from "@/pages/gym-layout";
 import { GymsPage } from "@/pages/gyms";
 import { InvitePage } from "@/pages/invite";
+import { KioskPage } from "@/pages/kiosk";
 import { MemberPage } from "@/pages/member";
 import { MembersPage } from "@/pages/members";
 import { NotFoundPage } from "@/pages/not-found";
@@ -16,6 +17,8 @@ import { StaffPage } from "@/pages/staff";
 
 export const router = createBrowserRouter([
   { path: "/sign-in", element: <SignInPage /> },
+  // The entrance tablet: no staff sign-in, its own device token (ADR 013).
+  { path: "/kiosk", element: <KioskPage /> },
   {
     path: "/security",
     element: (

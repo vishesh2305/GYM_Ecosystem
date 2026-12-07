@@ -15,6 +15,10 @@ const ACCESS = "__Host-gym_at";
 const REFRESH = "__Host-gym_rt";
 /** Readable by the page: when the access token expires (ms), so tabs know whether a refresh is needed. */
 const EXPIRES = "__Host-gym_exp";
+/** An entrance tablet's device token (ADR 013), set once when the tablet is paired. */
+const KIOSK = "__Host-gym_kiosk";
+/** Browsers keep a cookie at most 400 days; a tablet is paired again after that. */
+const KIOSK_MAX_AGE = 400 * 24 * 3600;
 /** The API keeps refresh tokens 30 days (REFRESH_TOKEN_TTL_DAYS); an older cookie would be refused anyway. */
 const REFRESH_MAX_AGE = 30 * 24 * 3600;
 
@@ -51,6 +55,7 @@ export async function handle(request: Request, env: Env, doFetch: typeof fetch =
     return Response.json(view(cookies[ACCESS]), { headers: noStore });
   if (path === "/session/refresh" && request.method === "POST")
     return refresh(cookies[REFRESH], env, doFetch);
+  if (path === "/kiosk/pair" && request.method === "POST") return pairKiosk(request, env, doFetch);
   // The refresh token never leaves the Worker; refreshing is /api/session/refresh.
   if (!path.startsWith("/v1/") || path === "/v1/auth/refresh") return problem(404, "Not found");
 
@@ -59,8 +64,12 @@ export async function handle(request: Request, env: Env, doFetch: typeof fetch =
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  // Kiosk calls carry the tablet's token and nothing of a staff session that may share the browser.
+  const kiosk = cookies[KIOSK];
   const access = cookies[ACCESS];
-  if (access) headers.set("authorization", `Bearer ${access}`);
+  if (path === "/v1/kiosk" || path.startsWith("/v1/kiosk/")) {
+    if (kiosk) headers.set("x-kiosk-token", kiosk);
+  } else if (access) headers.set("authorization", `Bearer ${access}`);
 
   let res: Response;
   try {
@@ -114,6 +123,32 @@ async function refresh(refreshToken: string | undefined, env: Env, doFetch: type
   if (!res.ok) return signedOut();
   const pair = (await res.json()) as TokenPair;
   return Response.json(view(pair.accessToken), { headers: withCookies(store(pair)) });
+}
+
+/** Check a tablet's token with the API; only a token the API knows is kept, in a cookie scripts cannot read. */
+async function pairKiosk(request: Request, env: Env, doFetch: typeof fetch) {
+  const body = (await request.json().catch(() => ({}))) as { token?: unknown };
+  if (typeof body.token !== "string" || !body.token.startsWith("kio."))
+    return problem(400, "That is not a tablet code.");
+  let res: Response;
+  try {
+    res = await doFetch(`${env.API_URL}/v1/kiosk`, {
+      headers: { accept: "application/json", "x-kiosk-token": body.token },
+    });
+  } catch {
+    return problem(502, "The server could not be reached. Please try again in a minute.");
+  }
+  if (!res.ok)
+    return new Response(res.body, {
+      status: res.status,
+      headers: {
+        "content-type": res.headers.get("content-type") ?? "application/json",
+        ...noStore,
+      },
+    });
+  return Response.json(await res.json(), {
+    headers: withCookies([cookie(KIOSK, body.token, KIOSK_MAX_AGE, true)]),
+  });
 }
 
 /** What the page may know about the session, read (not verified: the API does that) from the token. */

@@ -314,3 +314,80 @@ describe("the page's view of the session", () => {
     expect(api.calls).toEqual([]);
   });
 });
+
+describe("entrance tablets (kiosks)", () => {
+  const KIOSK = "kio.01930000-0000-7000-8000-000000000001.secret";
+  const kiosk = { id: "k1", orgId: "o1", branchId: "b1", name: "Door" };
+
+  it("pairs a tablet: checks the token with the API, then keeps it in a cookie the page cannot read", async () => {
+    const api = fakeApi(() => Response.json(kiosk));
+    const res = await handle(
+      browser("/api/kiosk/pair", {
+        method: "POST",
+        origin: APP,
+        body: JSON.stringify({ token: KIOSK }),
+      }),
+      env,
+      api.fetch,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(kiosk);
+    expect(api.calls[0]?.url).toBe(`${API}/v1/kiosk`);
+    expect(headerOf(api.calls[0], "x-kiosk-token")).toBe(KIOSK);
+    expect(setCookies(res)).toEqual([
+      `__Host-gym_kiosk=${KIOSK}; Path=/; Secure; SameSite=Strict; HttpOnly; Max-Age=34560000`,
+    ]);
+  });
+
+  it("keeps no cookie when the API does not know the token", async () => {
+    const api = fakeApi(() => Response.json({ detail: "Unknown device" }, { status: 401 }));
+    const res = await handle(
+      browser("/api/kiosk/pair", { method: "POST", origin: APP, body: '{"token":"kio.x.y"}' }),
+      env,
+      api.fetch,
+    );
+    expect(res.status).toBe(401);
+    expect(setCookies(res)).toEqual([]);
+  });
+
+  it("refuses a pairing without a token, or from another site, without calling the API", async () => {
+    const api = fakeApi();
+    const empty = await handle(
+      browser("/api/kiosk/pair", { method: "POST", origin: APP, body: "{}" }),
+      env,
+      api.fetch,
+    );
+    const crossSite = await handle(
+      browser("/api/kiosk/pair", {
+        method: "POST",
+        origin: "https://evil.example",
+        body: JSON.stringify({ token: KIOSK }),
+      }),
+      env,
+      api.fetch,
+    );
+    expect([empty.status, crossSite.status]).toEqual([400, 403]);
+    expect(api.calls).toEqual([]);
+  });
+
+  it("sends the tablet's token on kiosk calls only, and never a staff token with it", async () => {
+    const api = fakeApi();
+    const cookies = { ...signedIn, "__Host-gym_kiosk": KIOSK };
+    await handle(
+      browser("/api/v1/kiosk/check-ins", { method: "POST", origin: APP, cookies, body: "{}" }),
+      env,
+      api.fetch,
+    );
+    await handle(browser("/api/v1/orgs/o1/members", { cookies }), env, api.fetch);
+    expect(headerOf(api.calls[0], "x-kiosk-token")).toBe(KIOSK);
+    expect(headerOf(api.calls[0], "authorization")).toBeNull();
+    expect(headerOf(api.calls[1], "x-kiosk-token")).toBeNull();
+    expect(headerOf(api.calls[1], "authorization")).toBe(`Bearer ${mfaToken}`);
+  });
+
+  it("ignores a kiosk token the page tries to send itself", async () => {
+    const api = fakeApi();
+    await handle(browser("/api/v1/kiosk", { headers: { "x-kiosk-token": KIOSK } }), env, api.fetch);
+    expect(headerOf(api.calls[0], "x-kiosk-token")).toBeNull();
+  });
+});

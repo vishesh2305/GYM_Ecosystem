@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import QRCode from "qrcode";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ErrorAlert } from "@/components/error-alert";
 import { Field } from "@/components/field";
 import { FormDialog } from "@/components/form-dialog";
@@ -11,6 +12,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { api, messageOf, routes } from "@/lib/api";
@@ -43,6 +51,7 @@ export function SettingsPage() {
       {isOwner && <BusinessCard />}
       {isOwner && <PublicPageCard />}
       <BranchesCard />
+      <TabletsCard />
       {isOwner && <SupportAccessCard />}
     </div>
   );
@@ -421,6 +430,182 @@ function GrantDialog({ onClose }: { onClose: () => void }) {
           value={reason}
           onChange={(e) => setReason(e.target.value)}
         />
+      </Field>
+    </FormDialog>
+  );
+}
+
+type NewTablet = { name: string; token: string };
+
+/** Entrance tablets (ADR 013): members scan their gym pass there to check themselves in. */
+function TabletsCard() {
+  const { org, branches } = useGym();
+  const queryClient = useQueryClient();
+  const tablets = useQuery({
+    queryKey: ["kiosks", org.id],
+    queryFn: () => api(routes.listKiosks, { params: { orgId: org.id } }),
+  });
+  const { busy, error, run } = useBusy();
+  const [adding, setAdding] = useState(false);
+  const [created, setCreated] = useState<NewTablet | null>(null);
+  const branchName = (id: string) => branches.find((b) => b.id === id)?.name ?? "";
+
+  const remove = (kioskId: string) =>
+    void run(async () => {
+      await api(routes.revokeKiosk, { params: { orgId: org.id, kioskId } });
+      await queryClient.invalidateQueries({ queryKey: ["kiosks", org.id] });
+    });
+
+  return (
+    <section className="grid gap-3">
+      <div className="flex items-center gap-3">
+        <div className="mr-auto">
+          <h2 className="text-lg font-semibold">Entrance tablets</h2>
+          <p className="text-sm text-muted-foreground">
+            A tablet at the door where members scan the gym pass in their app to check in.
+          </p>
+        </div>
+        <Button variant="outline" onClick={() => setAdding(true)}>
+          <Plus /> Add tablet
+        </Button>
+      </div>
+      {error && <ErrorAlert message={error} />}
+      {tablets.isError ? (
+        <ErrorAlert message={messageOf(tablets.error)} />
+      ) : (
+        <TableCard>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="pl-4">Name</TableHead>
+              <TableHead>Branch</TableHead>
+              <TableHead>Last used</TableHead>
+              <TableHead className="pr-4" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {!tablets.data ? (
+              <EmptyRow columns={4}>Loading…</EmptyRow>
+            ) : tablets.data.length === 0 ? (
+              <EmptyRow columns={4}>No entrance tablets yet.</EmptyRow>
+            ) : (
+              tablets.data.map((k) => (
+                <TableRow key={k.id}>
+                  <TableCell className="pl-4 font-medium">{k.name}</TableCell>
+                  <TableCell>{branchName(k.branchId)}</TableCell>
+                  <TableCell>
+                    {k.lastSeenAt ? formatDateTime(k.lastSeenAt, org.timezone) : "Never"}
+                  </TableCell>
+                  <TableCell className="pr-4 text-right">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirm(`Remove ${k.name}? It stops working at once.`)) remove(k.id);
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </TableCard>
+      )}
+      {adding && (
+        <TabletDialog
+          onClose={() => setAdding(false)}
+          onCreated={(t) => {
+            setAdding(false);
+            setCreated(t);
+          }}
+        />
+      )}
+      {created && <PairDialog tablet={created} onClose={() => setCreated(null)} />}
+    </section>
+  );
+}
+
+function TabletDialog({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: (tablet: NewTablet) => void;
+}) {
+  const { org, branches, branchId: picked } = useGym();
+  const queryClient = useQueryClient();
+  const [branchId, setBranchId] = useState(picked ?? branches[0]?.id ?? "");
+  const [name, setName] = useState("Entrance");
+  const { busy, error, run } = useBusy();
+  return (
+    <FormDialog
+      title="Add an entrance tablet"
+      submit="Add tablet"
+      busy={busy}
+      error={error}
+      onSubmit={() =>
+        void run(async () => {
+          const k = await api(routes.createKiosk, {
+            params: { orgId: org.id, branchId },
+            body: { name },
+          });
+          await queryClient.invalidateQueries({ queryKey: ["kiosks", org.id] });
+          onCreated({ name: k.name, token: k.token });
+        })
+      }
+      onClose={onClose}
+    >
+      {branches.length > 1 && (
+        <Field id="k-branch" label="Branch">
+          <Select value={branchId} onValueChange={setBranchId}>
+            <SelectTrigger id="k-branch" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {branches.map((b) => (
+                <SelectItem key={b.id} value={b.id}>
+                  {b.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
+      <Field id="k-name" label="Name" hint="For example the door it stands at.">
+        <Input
+          id="k-name"
+          required
+          maxLength={60}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </Field>
+    </FormDialog>
+  );
+}
+
+/** The tablet's code is shown once: as a set-up link (QR code) and as text to paste. */
+function PairDialog({ tablet, onClose }: { tablet: NewTablet; onClose: () => void }) {
+  const link = `${location.origin}/kiosk#pair=${encodeURIComponent(tablet.token)}`;
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => {
+    void QRCode.toDataURL(link, { margin: 1, width: 240 }).then(setQr);
+  }, [link]);
+  return (
+    <FormDialog
+      title={`Set up ${tablet.name}`}
+      description={`Scan this QR code with the tablet's camera, or open ${location.origin}/kiosk on the tablet and paste the code below. The code is shown only now.`}
+      submit="Done"
+      busy={false}
+      error={null}
+      onSubmit={onClose}
+      onClose={onClose}
+    >
+      {qr && <img src={qr} alt="Set-up QR code for the tablet" className="mx-auto size-60" />}
+      <Field id="k-token" label="Tablet code">
+        <Input id="k-token" readOnly value={tablet.token} onFocus={(e) => e.target.select()} />
       </Field>
     </FormDialog>
   );

@@ -28,6 +28,11 @@ read them.
   `/api/session/refresh` under the browser-wide Web Locks API lock `gym-session-refresh`. A tab that waited
   for the lock skips the call if another tab has already refreshed (the readable `__Host-gym_exp` cookie
   moved). This keeps two tabs from using the same refresh token (`src/lib/session.ts`).
+- **Entrance tablets (`/kiosk`) sign in as a device, not as staff.** Settings creates a kiosk (ADR 013) and
+  shows its token once, as a QR code of `/kiosk#pair=<token>` and as text. The tablet posts it to
+  `/api/kiosk/pair`; the Worker checks it with `GET /v1/kiosk` and keeps it in the `httpOnly` cookie
+  `__Host-gym_kiosk` (400 days). The Worker sends it as `x-kiosk-token` on `/v1/kiosk/*` calls only, and
+  never sends a staff token there. Removing the tablet in Settings sends it back to its set-up screen.
 - **Page headers** come from `public/_headers`: a strict Content Security Policy (scripts from the app only,
   no framing), HSTS, and long caching for hashed assets.
 
