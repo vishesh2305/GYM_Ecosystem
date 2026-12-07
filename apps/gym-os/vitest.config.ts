@@ -16,6 +16,7 @@ export default defineConfig({
         "src/lib/kiosk.ts",
         "src/lib/leads.ts",
         "src/lib/classes.ts",
+        "src/lib/reports.ts",
       ],
       thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
     },

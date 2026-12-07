@@ -13,6 +13,7 @@ import { MemberPage } from "@/pages/member";
 import { MembersPage } from "@/pages/members";
 import { NotFoundPage } from "@/pages/not-found";
 import { PlansPage } from "@/pages/plans";
+import { ReportsPage } from "@/pages/reports";
 import { SecurityPage } from "@/pages/security";
 import { SettingsPage } from "@/pages/settings";
 import { SignInPage } from "@/pages/sign-in";
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
       { path: "members/:memberId", element: <MemberPage /> },
       { path: "plans", element: <PlansPage /> },
       { path: "classes", element: <ClassesPage /> },
+      { path: "reports", element: <ReportsPage /> },
       { path: "leads", element: <LeadsPage /> },
       { path: "leads/:leadId", element: <LeadPage /> },
       { path: "staff", element: <StaffPage /> },
