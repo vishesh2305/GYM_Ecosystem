@@ -90,7 +90,9 @@ jobs:
           if git cat-file -e "$base:apps/api/openapi.json" 2>/dev/null; then
             mkdir -p /tmp/base
             git show "$base:apps/api/openapi.json" > /tmp/base/openapi.json
-            docker run --rm -v /tmp/base:/base -v "$PWD/apps/api:/head" tufin/oasdiff \
+            # Pinned: newer oasdiff releases call any added response field breaking, which /v1 allows (ADR 004).
+            docker run --rm -v /tmp/base:/base -v "$PWD/apps/api:/head" \
+              tufin/oasdiff@sha256:ac2990408ddd6c6a52dd7db0f9bedbc51d9fc3d3d4c3105461216136b57102ab \
               breaking /base/openapi.json /head/openapi.json --fail-on ERR
           else
             echo "No openapi.json on base branch yet; skipping."
