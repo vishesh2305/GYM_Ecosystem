@@ -1,6 +1,14 @@
-import { membershipCreated, membershipPlanChanged } from "../membership/events";
+import {
+  membershipCancelled,
+  membershipCreated,
+  membershipPlanChanged,
+} from "../membership/events";
 import { defineHandler, requireTenant } from "../platform/events";
-import { issueMembershipInvoice, issuePlanChangeCreditNote } from "./invoicing";
+import {
+  issueCancellationCreditNote,
+  issueMembershipInvoice,
+  issuePlanChangeCreditNote,
+} from "./invoicing";
 
 export const invoiceMembershipSale = defineHandler({
   name: "billing.invoice-membership-sale",
@@ -15,5 +23,13 @@ export const creditNoteForPlanChange = defineHandler({
   event: membershipPlanChanged,
   async handle(change, { tx, event }) {
     await issuePlanChangeCreditNote(tx, requireTenant(event), change);
+  },
+});
+
+export const creditNoteForCancellation = defineHandler({
+  name: "billing.credit-note-for-cancellation",
+  event: membershipCancelled,
+  async handle(cancellation, { tx, event }) {
+    await issueCancellationCreditNote(tx, requireTenant(event), cancellation);
   },
 });

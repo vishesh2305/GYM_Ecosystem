@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { documentNumber, fiscalYear, paymentStatus, splitGst } from "./invoicing";
+import { documentNumber, fiscalYear, paymentStatus, splitGst, splitInclusive } from "./invoicing";
 
 describe("Indian financial year (April to March)", () => {
   it("labels dates by the year that starts in April", () => {
@@ -31,5 +31,41 @@ describe("invoice payment status", () => {
     expect(paymentStatus(1000, 0)).toBe("issued");
     expect(paymentStatus(1000, 1)).toBe("partially_paid");
     expect(paymentStatus(1000, 1000)).toBe("paid");
+  });
+});
+
+describe("invoice status with credit notes", () => {
+  it("a credit counts towards settling the invoice like a payment", () => {
+    expect(paymentStatus(1000, 400, 600)).toBe("paid");
+    expect(paymentStatus(1000, 400, 100)).toBe("partially_paid");
+  });
+
+  it("an invoice cancelled in full before any payment is void", () => {
+    expect(paymentStatus(1000, 0, 1000)).toBe("void");
+  });
+});
+
+describe("splitting an amount that already includes GST", () => {
+  it("parts add up to the amount exactly, GST split equally", () => {
+    expect(splitInclusive(136_000, 1800)).toEqual({
+      taxablePaise: 115_254,
+      cgstPaise: 10_373,
+      sgstPaise: 10_373,
+    });
+    expect(splitInclusive(236_000, 1800)).toEqual({
+      taxablePaise: 200_000,
+      cgstPaise: 18_000,
+      sgstPaise: 18_000,
+    });
+  });
+
+  it("GST-free amounts are all taxable value", () => {
+    expect(splitInclusive(999, 0)).toEqual({ taxablePaise: 999, cgstPaise: 0, sgstPaise: 0 });
+  });
+
+  it("odd paise of GST go to one half", () => {
+    const parts = splitInclusive(101, 1800);
+    expect(parts.taxablePaise + parts.cgstPaise + parts.sgstPaise).toBe(101);
+    expect(Math.abs(parts.cgstPaise - parts.sgstPaise)).toBeLessThanOrEqual(1);
   });
 });

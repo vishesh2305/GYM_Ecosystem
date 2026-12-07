@@ -22,10 +22,11 @@ export function dueOf(invoice: {
   status: string;
   totalPaise: number;
   paidPaise: number;
+  creditedPaise: number;
 }): number {
   if (invoice.kind !== "invoice" || invoice.status === "paid" || invoice.status === "void")
     return 0;
-  return Math.max(0, invoice.totalPaise - invoice.paidPaise);
+  return Math.max(0, invoice.totalPaise - invoice.paidPaise - invoice.creditedPaise);
 }
 
 /** Memberships that still run or will run: a renewal goes after them. */

@@ -11744,6 +11744,11 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "creditedPaise": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
                       "lines": {
                         "type": "array",
                         "items": {
@@ -11796,6 +11801,7 @@
                       "igstPaise",
                       "totalPaise",
                       "paidPaise",
+                      "creditedPaise",
                       "lines"
                     ],
                     "additionalProperties": false
@@ -11965,6 +11971,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "creditedPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "lines": {
                       "type": "array",
                       "items": {
@@ -12017,6 +12028,7 @@
                     "igstPaise",
                     "totalPaise",
                     "paidPaise",
+                    "creditedPaise",
                     "lines"
                   ],
                   "additionalProperties": false
@@ -12921,6 +12933,11 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "creditedPaise": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
                       "lines": {
                         "type": "array",
                         "items": {
@@ -12973,6 +12990,7 @@
                       "igstPaise",
                       "totalPaise",
                       "paidPaise",
+                      "creditedPaise",
                       "lines"
                     ],
                     "additionalProperties": false

@@ -78,11 +78,11 @@ const STATUS: Record<
   expired: { label: "Ended", variant: "outline" },
   cancelled: { label: "Cancelled", variant: "destructive" },
 };
-const INVOICE_STATUS: Record<Invoice["status"], string> = {
-  issued: "Unpaid",
-  partially_paid: "Part paid",
-  paid: "Paid",
-  void: "Void",
+const invoiceStatus = (invoice: Invoice) => {
+  if (invoice.kind === "credit_note") return "Credit note";
+  if (invoice.status === "void") return "Cancelled (credited)";
+  if (invoice.creditedPaise > 0) return "Paid in part, rest credited";
+  return { issued: "Unpaid", partially_paid: "Part paid", paid: "Paid" }[invoice.status];
 };
 
 export function MemberPage() {
@@ -366,10 +366,7 @@ function InvoicesTab({
             const due = dueOf(invoice);
             return (
               <TableRow key={invoice.id}>
-                <TableCell className="pl-4 font-medium">
-                  {invoice.number}
-                  {invoice.kind === "credit_note" && " (credit note)"}
-                </TableCell>
+                <TableCell className="pl-4 font-medium">{invoice.number}</TableCell>
                 <TableCell>{formatDate(invoice.issueDate)}</TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatPaise(invoice.totalPaise)}
@@ -377,7 +374,7 @@ function InvoicesTab({
                 <TableCell className="text-right tabular-nums">
                   {due > 0 ? formatPaise(due) : "—"}
                 </TableCell>
-                <TableCell>{INVOICE_STATUS[invoice.status]}</TableCell>
+                <TableCell>{invoiceStatus(invoice)}</TableCell>
                 <TableCell className="pr-4 text-right whitespace-nowrap">
                   {due > 0 && (
                     <Button size="sm" onClick={() => onPay(invoice)}>
@@ -726,7 +723,7 @@ function CancelDialog({
   return (
     <FormDialog
       title={`Cancel ${membership.planName}?`}
-      description="This cannot be undone. Its invoice stays as it is, paid or not."
+      description="This cannot be undone. Whatever is still unpaid on its invoice is taken off with a credit note; money already paid stays paid (refunds are a separate step)."
       submit="Cancel membership"
       busy={busy}
       error={error}

@@ -67,7 +67,7 @@ export async function lockPayableInvoice(tx: Tx, invoiceId: string, amountPaise:
   if (!invoice) throw new NotFoundException("Invoice not found");
   if (invoice.kind !== "invoice" || invoice.status === "void")
     throw new BadRequestException("This document cannot be paid");
-  const due = invoice.totalPaise - invoice.paidPaise;
+  const due = invoice.totalPaise - invoice.paidPaise - invoice.creditedPaise;
   if (amountPaise > due)
     throw new BadRequestException(`That is more than what is due (${due} paise)`);
   return invoice;
@@ -85,7 +85,7 @@ export async function applyCapturedPayment(
   const paidPaise = invoice.paidPaise + payment.amountPaise;
   await tx
     .update(invoices)
-    .set({ paidPaise, status: paymentStatus(invoice.totalPaise, paidPaise) })
+    .set({ paidPaise, status: paymentStatus(invoice.totalPaise, paidPaise, invoice.creditedPaise) })
     .where(eq(invoices.id, invoice.id));
   await postJournal(tx, {
     tenantId: payment.tenantId,

@@ -526,6 +526,13 @@
       "when": 1796545615825,
       "tag": "0074_member_email_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796646229691,
+      "tag": "0075_invoice_credits",
+      "breakpoints": true
     }
   ]
 }

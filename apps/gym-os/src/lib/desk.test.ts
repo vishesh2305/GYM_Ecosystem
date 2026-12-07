@@ -35,10 +35,14 @@ describe("what is still owed on an invoice", () => {
     status: "partially_paid",
     totalPaise: 236_000,
     paidPaise: 100_000,
+    creditedPaise: 0,
   };
   it("is the total less what was paid", () => {
     expect(dueOf({ ...invoice })).toBe(136_000);
     expect(dueOf({ ...invoice, status: "issued", paidPaise: 0 })).toBe(236_000);
+  });
+  it("is less what a credit note took off", () => {
+    expect(dueOf({ ...invoice, creditedPaise: 36_000 })).toBe(100_000);
   });
   it("is nothing for paid or void invoices and for credit notes", () => {
     expect(dueOf({ ...invoice, status: "paid", paidPaise: 236_000 })).toBe(0);

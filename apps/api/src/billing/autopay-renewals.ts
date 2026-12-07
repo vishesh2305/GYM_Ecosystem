@@ -139,7 +139,7 @@ async function charge(
       ),
     );
   for (const { invoice } of unpaid) {
-    const due = invoice.totalPaise - invoice.paidPaise;
+    const due = invoice.totalPaise - invoice.paidPaise - invoice.creditedPaise;
     if (due > mandate.maxAmountPaise) continue; // above what the member approved: reminders only
     const tries = await tx
       .select({ status: payments.status, createdAt: payments.createdAt })

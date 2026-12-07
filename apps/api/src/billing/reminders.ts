@@ -66,7 +66,7 @@ export async function runPaymentReminders(db: Database, graceDays: number, now: 
                 invoiceId: invoice.id,
                 memberId: invoice.memberId,
                 attempt: invoice.remindersSent + 1,
-                duePaise: invoice.totalPaise - invoice.paidPaise,
+                duePaise: invoice.totalPaise - invoice.paidPaise - invoice.creditedPaise,
                 dueDate: invoice.dueDate,
               },
               org.id,

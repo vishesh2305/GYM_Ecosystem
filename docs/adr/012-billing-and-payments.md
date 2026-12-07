@@ -17,6 +17,13 @@ row-locked series row. Supplies at the gym are treated as intra-state: GST is sp
 buyer name and place of supply are copied at issue time. Plan changes produce a credit note for the credited
 amount plus GST at the old rate. Journals: invoice Dr receivable / Cr revenue, CGST, SGST; credit note reversed.
 
+**Cancellations** (added 2026-12-07). `membership.cancelled` issues a credit note for what is still unpaid on the
+membership's invoice (total − paid − credited), linked by `relatedInvoiceId`. GST is worked back out of that
+amount at the membership's rate (`splitInclusive`; the whole invoice's own figures when nothing was paid). The
+invoice's `creditedPaise` grows by the same amount, and its status becomes `void` when nothing had been paid,
+otherwise `paid`. Everywhere money is due, due = total − paid − credited. Money already paid stays paid; a refund
+is a separate step. If the sale's invoice is not written yet, the handler fails and is retried.
+
 **Payments.** Desk payments (cash, UPI-to-QR, card terminal) require an Idempotency-Key, lock the invoice row, may
 not exceed what is due, and post Dr cash/bank, Cr receivable. Online payments: `pay-online` creates a pending
 payment and a gateway order whose notes carry tenant and payment ids. The Razorpay webhook is accepted only with a

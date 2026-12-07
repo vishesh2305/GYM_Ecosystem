@@ -95,7 +95,10 @@ export class RefundsService {
       const paidPaise = invoice.paidPaise - input.amountPaise;
       await tx
         .update(invoices)
-        .set({ paidPaise, status: paymentStatus(invoice.totalPaise, paidPaise) })
+        .set({
+          paidPaise,
+          status: paymentStatus(invoice.totalPaise, paidPaise, invoice.creditedPaise),
+        })
         .where(eq(invoices.id, invoice.id));
 
       await postJournal(tx, {

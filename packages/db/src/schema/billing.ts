@@ -108,6 +108,8 @@ export const invoices = pgTable(
     igstPaise: integer("igst_paise").notNull().default(0),
     totalPaise: integer("total_paise").notNull(),
     paidPaise: integer("paid_paise").notNull().default(0),
+    /** Reduced by credit notes against this invoice (a cancelled membership's unpaid part). */
+    creditedPaise: integer("credited_paise").notNull().default(0),
     remindersSent: smallint("reminders_sent").notNull().default(0),
     lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -119,6 +121,10 @@ export const invoices = pgTable(
     check(
       "invoices_amounts",
       sql`${t.totalPaise} = ${t.taxablePaise} + ${t.cgstPaise} + ${t.sgstPaise} + ${t.igstPaise}`,
+    ),
+    check(
+      "invoices_settled_within_total",
+      sql`${t.creditedPaise} >= 0 and ${t.paidPaise} + ${t.creditedPaise} <= ${t.totalPaise}`,
     ),
   ],
 );

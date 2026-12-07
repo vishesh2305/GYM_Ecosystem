@@ -1,4 +1,8 @@
-import { creditNoteForPlanChange, invoiceMembershipSale } from "../billing/handlers";
+import {
+  creditNoteForCancellation,
+  creditNoteForPlanChange,
+  invoiceMembershipSale,
+} from "../billing/handlers";
 import { importMembersHandler } from "../membership/import.handler";
 import { notificationHandlers } from "../notifications/journeys";
 import type { EventHandler } from "../platform/events";
@@ -8,5 +12,6 @@ export const handlers: EventHandler[] = [
   importMembersHandler,
   invoiceMembershipSale,
   creditNoteForPlanChange,
+  creditNoteForCancellation,
   ...notificationHandlers,
 ];

@@ -50,6 +50,7 @@ export async function withLines(
     igstPaise: r.igstPaise,
     totalPaise: r.totalPaise,
     paidPaise: r.paidPaise,
+    creditedPaise: r.creditedPaise,
     lines: lines
       .filter((l) => l.invoiceId === r.id)
       .map((l) => ({

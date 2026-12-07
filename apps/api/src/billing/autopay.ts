@@ -101,7 +101,7 @@ export class AutopayService {
     actor: Actor,
   ) {
     const invoiceId = invoice.id;
-    const due = invoice.totalPaise - invoice.paidPaise;
+    const due = invoice.totalPaise - invoice.paidPaise - invoice.creditedPaise;
     if (due <= 0 || invoice.kind !== "invoice")
       throw new BadRequestException("Nothing is due on this invoice");
 

@@ -1,0 +1,2 @@
+ALTER TABLE "invoices" ADD COLUMN "credited_paise" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "invoices" ADD CONSTRAINT "invoices_settled_within_total" CHECK ("invoices"."credited_paise" >= 0 and "invoices"."paid_paise" + "invoices"."credited_paise" <= "invoices"."total_paise");

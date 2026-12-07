@@ -9,9 +9,20 @@ import {
   memberships,
   organisations,
 } from "@gym/db/schema";
-import { applyBasisPoints, documentNumber, fiscalYear, splitGst } from "@gym/domain";
+import {
+  applyBasisPoints,
+  documentNumber,
+  fiscalYear,
+  paymentStatus,
+  splitGst,
+  splitInclusive,
+} from "@gym/domain";
 import type { z } from "zod";
-import type { membershipCreated, membershipPlanChanged } from "../membership/events";
+import type {
+  membershipCancelled,
+  membershipCreated,
+  membershipPlanChanged,
+} from "../membership/events";
 import { orgToday } from "../membership/memberships.service";
 import { postJournal } from "./ledger";
 
@@ -179,6 +190,97 @@ export async function issuePlanChangeCreditNote(tx: Tx, tenantId: string, change
       ...(cgstPaise ? [{ account: "gst_cgst" as const, debitPaise: cgstPaise }] : []),
       ...(sgstPaise ? [{ account: "gst_sgst" as const, debitPaise: sgstPaise }] : []),
       { account: "receivable", creditPaise: note.totalPaise, memberId: member.id },
+    ],
+  });
+  return note;
+}
+
+type Cancellation = z.output<(typeof membershipCancelled)["schema"]>;
+
+/**
+ * Credit note for what is still unpaid on a cancelled membership's invoice, so the member no longer owes it.
+ * Money already paid stays paid (a refund is a separate step). The invoice is settled: void when nothing was
+ * paid, otherwise paid.
+ */
+export async function issueCancellationCreditNote(
+  tx: Tx,
+  tenantId: string,
+  cancellation: Cancellation,
+) {
+  const [membership] = await tx
+    .select()
+    .from(memberships)
+    .where(eq(memberships.id, cancellation.membershipId));
+  if (!membership) throw new Error("cancelled membership not found");
+  if (membership.totalPaise === 0) return null; // free: never invoiced
+  const [original] = await tx
+    .select()
+    .from(invoices)
+    .where(and(eq(invoices.membershipId, membership.id), eq(invoices.kind, "invoice")))
+    .for("update");
+  // The sale's invoice is written by another handler; fail so this one is retried after it.
+  if (!original) throw new Error(`invoice for membership ${membership.id} not written yet`);
+  const unpaidPaise = original.totalPaise - original.paidPaise - original.creditedPaise;
+  if (unpaidPaise <= 0) return null;
+
+  const { org, member, branch } = await parties(tx, cancellation.memberId);
+  const today = await orgToday(tx);
+  const { taxablePaise, cgstPaise, sgstPaise } =
+    unpaidPaise === original.totalPaise
+      ? original
+      : splitInclusive(unpaidPaise, membership.gstRateBps);
+
+  const [note] = await tx
+    .insert(invoices)
+    .values({
+      tenantId,
+      kind: "credit_note",
+      number: await nextNumber(tx, tenantId, "credit_note", fiscalYear(today)),
+      memberId: member.id,
+      membershipId: membership.id,
+      branchId: member.homeBranchId,
+      relatedInvoiceId: original.id,
+      issueDate: today,
+      dueDate: today,
+      sellerName: org.name,
+      sellerGstin: org.gstin,
+      buyerName: member.name,
+      placeOfSupply: branch?.state ?? null,
+      taxablePaise,
+      cgstPaise,
+      sgstPaise,
+      totalPaise: unpaidPaise,
+    })
+    .returning();
+  if (!note) throw new Error("credit note insert returned nothing");
+  await tx.insert(invoiceLines).values({
+    tenantId,
+    invoiceId: note.id,
+    description: `Cancelled: ${membership.planName}, ${membership.startDate} to ${membership.endDate} (unpaid part of ${original.number})`,
+    sacCode: FITNESS_SAC,
+    taxablePaise,
+    gstRateBps: membership.gstRateBps,
+  });
+
+  const creditedPaise = original.creditedPaise + unpaidPaise;
+  await tx
+    .update(invoices)
+    .set({
+      creditedPaise,
+      status: paymentStatus(original.totalPaise, original.paidPaise, creditedPaise),
+    })
+    .where(eq(invoices.id, original.id));
+
+  await postJournal(tx, {
+    tenantId,
+    sourceType: "credit_note",
+    sourceId: note.id,
+    memo: note.number,
+    lines: [
+      { account: "revenue", debitPaise: taxablePaise },
+      ...(cgstPaise ? [{ account: "gst_cgst" as const, debitPaise: cgstPaise }] : []),
+      ...(sgstPaise ? [{ account: "gst_sgst" as const, debitPaise: sgstPaise }] : []),
+      { account: "receivable", creditPaise: unpaidPaise, memberId: member.id },
     ],
   });
   return note;

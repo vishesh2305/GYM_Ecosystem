@@ -56,7 +56,7 @@ export class OnlinePaymentsService {
   /** `start` for an invoice the caller may already use (staff checks, or the member's own invoice). */
   async startFor(tenantId: string, invoice: typeof invoices.$inferSelect) {
     const invoiceId = invoice.id;
-    const due = invoice.totalPaise - invoice.paidPaise;
+    const due = invoice.totalPaise - invoice.paidPaise - invoice.creditedPaise;
     if (due <= 0 || invoice.kind !== "invoice")
       throw new BadRequestException("Nothing is due on this invoice");
     return withTenant(this.db.db, tenantId, async (tx) => {

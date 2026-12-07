@@ -82,7 +82,7 @@ export class ReportsController {
               having date_trunc('month', min(start_date)) = date_trunc('month', ${today}::date)) f) as new_members,
           (select count(*) from leads where stage not in ('won', 'lost')) as open_leads,
           (select count(*) from check_ins where (checked_in_at at time zone ${tz})::date = ${today}::date) as visits,
-          (select coalesce(sum(total_paise - paid_paise), 0) from invoices
+          (select coalesce(sum(total_paise - paid_paise - credited_paise), 0) from invoices
             where kind = 'invoice' and status in ('issued', 'partially_paid')) as due`,
       );
       return {
@@ -161,9 +161,9 @@ export class ReportsController {
                   when ${today}::date - due_date <= 60 then '31_60'
                   when ${today}::date - due_date <= 90 then '61_90'
                   else '90_plus' end as bucket,
-                count(*) as invoices, sum(total_paise - paid_paise) as paise
+                count(*) as invoices, sum(total_paise - paid_paise - credited_paise) as paise
             from invoices
-            where kind = 'invoice' and status in ('issued', 'partially_paid') and total_paise > paid_paise
+            where kind = 'invoice' and status in ('issued', 'partially_paid') and total_paise > paid_paise + credited_paise
             group by 1`,
       );
       const order = ["not_due", "1_30", "31_60", "61_90", "90_plus"] as const;

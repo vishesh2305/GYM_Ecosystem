@@ -54,6 +54,7 @@ export function renderInvoicePdf(invoice: InvoiceOut): Promise<Buffer> {
     total("Total", invoice.totalPaise);
     doc.font("Helvetica");
     if (invoice.kind === "invoice") total("Paid", invoice.paidPaise);
+    if (invoice.creditedPaise) total("Credited (credit note)", invoice.creditedPaise);
     doc
       .moveDown(2)
       .fontSize(8)

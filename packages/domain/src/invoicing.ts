@@ -24,11 +24,26 @@ export function splitGst(gstPaise: number): { cgstPaise: number; sgstPaise: numb
   return { cgstPaise, sgstPaise };
 }
 
-/** Invoice status after payments: nothing paid → issued, some → partially_paid, all → paid. */
+/**
+ * Invoice status after payments and credit notes: nothing settled → issued, some → partially_paid,
+ * all → paid; cancelled in full by credit notes before any payment → void.
+ */
 export function paymentStatus(
   totalPaise: number,
   paidPaise: number,
-): "issued" | "partially_paid" | "paid" {
-  if (paidPaise <= 0) return "issued";
-  return paidPaise >= totalPaise ? "paid" : "partially_paid";
+  creditedPaise = 0,
+): "issued" | "partially_paid" | "paid" | "void" {
+  if (paidPaise <= 0 && creditedPaise > 0 && creditedPaise >= totalPaise) return "void";
+  const settled = paidPaise + creditedPaise;
+  if (settled <= 0) return "issued";
+  return settled >= totalPaise ? "paid" : "partially_paid";
+}
+
+/** Split an amount that includes GST (such as an unpaid remainder) into taxable value, CGST and SGST. */
+export function splitInclusive(
+  totalPaise: number,
+  gstRateBps: number,
+): { taxablePaise: number; cgstPaise: number; sgstPaise: number } {
+  const taxablePaise = Math.round((totalPaise * 10_000) / (10_000 + gstRateBps));
+  return { taxablePaise, ...splitGst(totalPaise - taxablePaise) };
 }

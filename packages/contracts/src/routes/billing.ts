@@ -21,6 +21,8 @@ export const invoice = z.object({
   igstPaise: z.number().int(),
   totalPaise: z.number().int(),
   paidPaise: z.number().int(),
+  /** Settled by credit notes, such as the unpaid part of a cancelled membership. Due = total - paid - credited. */
+  creditedPaise: z.number().int(),
   lines: z.array(
     z.object({
       description: z.string(),
