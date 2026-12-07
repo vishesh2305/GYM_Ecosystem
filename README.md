@@ -21,6 +21,7 @@ Plans: `~/gym-platform-plan.md` (product) and `~/gym-platform-build-plan.md` (bu
 | `pnpm --filter @gym/api dev`          | Run the API with reload on http://localhost:3000 (docs at `/v1/docs.json`)                                                         |
 | `pnpm --filter @gym/api dev:worker`   | Run the background worker (outbox relay, event handlers, maintenance)                                                              |
 | `pnpm --filter @gym/gym-os dev`       | Run Gym OS on http://localhost:5173 against the local API (first `cp apps/gym-os/.dev.vars.example apps/gym-os/.dev.vars`)         |
+| `pnpm --filter @gym/member start`     | Run the member app (Expo Go, or `w` for web); live API unless `apps/member/.env.local` sets `EXPO_PUBLIC_API_URL`                  |
 | `pnpm build`                          | Production build (`apps/api/dist`, `apps/gym-os/dist`)                                                                             |
 | `pnpm --filter @gym/api openapi`      | Regenerate `apps/api/openapi.json` after contract changes                                                                          |
 | `pnpm check`                          | Lint + type-check + tests (with coverage gates) for every package                                                                  |
@@ -34,6 +35,7 @@ Local ports avoid 5432/6379 so this project does not clash with other local data
 apps/
   api/         NestJS 12 + Fastify HTTP API (/v1) and the worker entry point (src/worker.ts)
   gym-os/      web app for owners and staff (Vite + React), served by a Cloudflare Worker (ADR 021)
+  member/      phone app for members (Expo, React Native): pass, classes, payments, profile (ADR 022)
 packages/
   domain/      pure business rules (money, feature-flag evaluation, …) — no I/O
   config/      zod-validated environment loading
