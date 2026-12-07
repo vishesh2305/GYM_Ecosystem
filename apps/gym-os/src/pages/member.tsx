@@ -1,20 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useParams } from "react-router";
 import { ErrorAlert } from "@/components/error-alert";
 import { Field } from "@/components/field";
+import { FormDialog } from "@/components/form-dialog";
+import { EmptyRow, TableCard } from "@/components/table-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -24,14 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { api, apiWithKey, messageOf, routes } from "@/lib/api";
@@ -233,26 +220,6 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function TableCard({ children }: { children: ReactNode }) {
-  return (
-    <Card className="py-0">
-      <CardContent className="px-0">
-        <Table>{children}</Table>
-      </CardContent>
-    </Card>
-  );
-}
-
-function EmptyRow({ columns, children }: { columns: number; children: ReactNode }) {
-  return (
-    <TableRow>
-      <TableCell colSpan={columns} className="pl-4 text-muted-foreground">
-        {children}
-      </TableCell>
-    </TableRow>
-  );
-}
-
 function MembershipsTab({
   query,
   onFreeze,
@@ -438,56 +405,6 @@ function VisitsTab({ memberId }: { memberId: string }) {
         )}
       </TableBody>
     </TableCard>
-  );
-}
-
-/** A dialog with a form: title, fields, error, Cancel and a submit button. */
-function FormDialog({
-  title,
-  description,
-  submit,
-  busy,
-  error,
-  onSubmit,
-  onClose,
-  children,
-}: {
-  title: string;
-  description?: string;
-  submit: string;
-  busy: boolean;
-  error: string | null;
-  onSubmit: () => void;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
-        </DialogHeader>
-        <form
-          className="grid gap-4"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            onSubmit();
-          }}
-        >
-          {children}
-          {error && <ErrorAlert message={error} />}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={busy}>
-              {submit}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
 

@@ -10,7 +10,9 @@ import { MembersPage } from "@/pages/members";
 import { NotFoundPage } from "@/pages/not-found";
 import { PlansPage } from "@/pages/plans";
 import { SecurityPage } from "@/pages/security";
+import { SettingsPage } from "@/pages/settings";
 import { SignInPage } from "@/pages/sign-in";
+import { StaffPage } from "@/pages/staff";
 
 export const router = createBrowserRouter([
   { path: "/sign-in", element: <SignInPage /> },
@@ -52,6 +54,8 @@ export const router = createBrowserRouter([
       { path: "members", element: <MembersPage /> },
       { path: "members/:memberId", element: <MemberPage /> },
       { path: "plans", element: <PlansPage /> },
+      { path: "staff", element: <StaffPage /> },
+      { path: "settings", element: <SettingsPage /> },
     ],
   },
   { path: "*", element: <NotFoundPage /> },
