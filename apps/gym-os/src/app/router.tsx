@@ -12,6 +12,7 @@ import { LeadsPage } from "@/pages/leads";
 import { MemberPage } from "@/pages/member";
 import { MembersPage } from "@/pages/members";
 import { NotFoundPage } from "@/pages/not-found";
+import { PayPage } from "@/pages/pay";
 import { PlansPage } from "@/pages/plans";
 import { ReportsPage } from "@/pages/reports";
 import { SecurityPage } from "@/pages/security";
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
   { path: "/sign-in", element: <SignInPage /> },
   // The entrance tablet: no staff sign-in, its own device token (ADR 013).
   { path: "/kiosk", element: <KioskPage /> },
+  { path: "/pay", element: <PayPage /> },
   {
     path: "/security",
     element: (
