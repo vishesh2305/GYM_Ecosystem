@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { base32Decode, passCode, secondsLeft, totp } from "./totp";
 
 // RFC 6238 appendix B, SHA-1: the ASCII key "12345678901234567890", 8 digits, 30-second steps.
-const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; // gitleaks:allow (published test key)
 
 describe("totp", () => {
   it("matches the RFC 6238 test vectors", () => {

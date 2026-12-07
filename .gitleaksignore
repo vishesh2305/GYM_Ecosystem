@@ -1,0 +1,2 @@
+# Published RFC 6238 test key (not a secret), before its line carried gitleaks:allow.
+e8d8208441ca02322c2e68be5510218da3442d63:apps/member/src/lib/totp.test.ts:generic-api-key:5
