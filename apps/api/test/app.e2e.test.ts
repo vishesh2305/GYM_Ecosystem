@@ -187,6 +187,16 @@ describe("security headers and CORS", () => {
       (await preflight("https://evil.test")).headers["access-control-allow-origin"],
     ).toBeUndefined();
   });
+
+  it("lets allowed origins use every method the API has (PATCH and DELETE too)", async () => {
+    const res = await app.inject({
+      method: "OPTIONS",
+      url: "/v1/me",
+      headers: { origin: "https://app.gym.test", "access-control-request-method": "PATCH" },
+    });
+    const methods = String(res.headers["access-control-allow-methods"]).split(/,\s*/);
+    expect(methods).toEqual(expect.arrayContaining(["PATCH", "DELETE"]));
+  });
 });
 
 describe("API contract", () => {

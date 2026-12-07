@@ -73,7 +73,12 @@ export async function createApp(env: ApiEnv, options: CreateAppOptions = {}) {
   });
 
   await app.register(helmet);
-  await app.register(cors, { origin: env.CORS_ORIGINS, credentials: true });
+  await app.register(cors, {
+    origin: env.CORS_ORIGINS,
+    credentials: true,
+    // The plugin allows only GET, HEAD and POST by default; browsers need the rest for PATCH and DELETE routes.
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  });
   const tokens = app.get(TokenService);
   await app.register(rateLimit, {
     // Signed-in callers are limited per person (a verified token), everyone else per address.
